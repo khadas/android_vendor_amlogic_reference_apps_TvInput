@@ -26,7 +26,7 @@ LOCAL_JAVA_LIBRARIES := droidlogic.software.core droidlogic.tv.software.core
 LOCAL_USES_LIBRARIES := droidlogic.software.core droidlogic.tv.software.core
 
 LOCAL_STATIC_JAVA_LIBRARIES := \
-    vendor.amlogic.hardware.tvserver-V1.0-java \
+    vendor.amlogic.hardware.tvserver-V1-java \
     androidx-constraintlayout_constraintlayout
 
 LOCAL_JNI_SHARED_LIBRARIES := \

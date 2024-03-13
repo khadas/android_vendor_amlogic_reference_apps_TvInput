@@ -48,7 +48,8 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 
-import vendor.amlogic.hardware.tvserver.V1_0.FreqList;
+//import vendor.amlogic.hardware.tvserver.V1_0.FreqList;
+import vendor.amlogic.hardware.tvserver.FreqList;
 
 //import com.droidlogic.app.tv.TvControlManager.FreqList;
 

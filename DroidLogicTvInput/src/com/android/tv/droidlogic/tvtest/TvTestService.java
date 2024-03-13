@@ -60,7 +60,8 @@ import android.media.tv.TvInputInfo;
 import android.media.tv.TvInputManager;
 import com.droidlogic.tvinput.settings.OptionUiManagerT;
 import com.droidlogic.tvinput.services.TvInputBaseSession;
-import vendor.amlogic.hardware.tvserver.V1_0.FreqList;
+//import vendor.amlogic.hardware.tvserver.V1_0.FreqList;
+import vendor.amlogic.hardware.tvserver.FreqList;
 import android.media.tv.TvContract;
 import java.util.Iterator;
 

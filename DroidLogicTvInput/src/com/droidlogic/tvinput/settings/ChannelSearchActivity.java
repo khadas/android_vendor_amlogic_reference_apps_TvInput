@@ -57,7 +57,8 @@ import com.droidlogic.app.tv.TvDataBaseManager;
 import com.droidlogic.app.tv.TvScanManager;
 import com.droidlogic.app.tv.TvScanConfig;
 import com.droidlogic.tvinput.services.TvMessage;
-import vendor.amlogic.hardware.tvserver.V1_0.FreqList;
+//import vendor.amlogic.hardware.tvserver.V1_0.FreqList;
+import vendor.amlogic.hardware.tvserver.FreqList;
 import com.droidlogic.app.DataProviderManager;
 
 import java.util.ArrayList;
