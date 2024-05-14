@@ -60,6 +60,7 @@ import com.droidlogic.app.tv.DroidContentRatingsParser;
 import com.droidlogic.app.tv.EasEvent;
 import com.droidlogic.app.SystemControlManager;
 import com.droidlogic.app.DataProviderManager;
+import com.droidlogic.tvinput.settings.ScanType;
 import com.droidlogic.tvinput.widget.DTVSubtitleView;
 
 import com.droidlogic.tvinput.R;
@@ -4557,7 +4558,19 @@ public class DTVInputService extends DroidLogicTvInputService implements TvContr
                         synchronized (this) {
                             if (tvservice != null) {
                                 if (DEBUG) Log.d(TAG, "[TS Update] Freq:" + tvservice.getFrequency());
-                                int mode = new TvControlManager.TvMode(tvservice.getType()).getMode();
+                                TvControlManager.TvMode tvMode = new TvControlManager.TvMode(tvservice.getType());
+                                if (TvContract.Channels.TYPE_ATSC_C.equals(tvservice.getType())) {
+                                    int atsccMode = DroidLogicTvUtils.getAtsccListMode(mContext) + 1;
+                                    if (atsccMode == ScanType.CABLE_MODE_STANDARD) {
+                                        tvMode.setList(ScanType.CABLE_MODE_STANDARD);
+                                    } else if (atsccMode == ScanType.CABLE_MODE_LRC) {
+                                        tvMode.setList(ScanType.CABLE_MODE_LRC);
+                                    } else if (atsccMode == ScanType.CABLE_MODE_HRC) {
+                                        tvMode.setList(ScanType.CABLE_MODE_HRC);
+                                    } else {
+                                        tvMode.setList(ScanType.CABLE_MODE_AUTO);
+                                    }
+                                }
                                 mUpdateFrequency = tvservice.getFrequency();
                                 mEasText = null;
                                 enterServiceLocked(null);
@@ -4569,7 +4582,7 @@ public class DTVInputService extends DroidLogicTvInputService implements TvContr
                                 mTvControlManager.setStorDBListener(mMonitorStoreManager);
                                 setEpgAutoReset(false);
                                 mTvControlManager.DtvSetTextCoding("GB2312");
-                                mTvControlManager.DtvManualScan(mode, mUpdateFrequency);
+                                mTvControlManager.DtvManualScan(tvMode.getMode(), mUpdateFrequency);
                             }
                         }
                         break;
