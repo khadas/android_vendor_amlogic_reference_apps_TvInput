@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <dimen name="px_n15.0">-7.5dp</dimen>
-    <dimen name="px_zero">0dp</dimen>
+    <dimen name="px_0.0">0.0dp</dimen>
     <dimen name="px_1.0">0.5dp</dimen>
     <dimen name="px_2.0">1.0dp</dimen>
     <dimen name="px_3.0">1.5dp</dimen>
@@ -1922,5 +1921,5 @@
     <dimen name="px_1918.0">959.0dp</dimen>
     <dimen name="px_1919.0">959.5dp</dimen>
     <dimen name="px_1920.0">960.0dp</dimen>
-
+    <dimen name="text_size_sp_25">18.75sp</dimen>
 </resources>

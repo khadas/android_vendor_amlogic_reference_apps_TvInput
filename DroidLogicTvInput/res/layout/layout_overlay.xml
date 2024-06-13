@@ -16,10 +16,10 @@
         android:orientation="vertical">
         <ImageView
             android:id="@+id/msg_image"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_width="@dimen/px_621.0"
+            android:layout_height="@dimen/px_400.0"
             android:src="@drawable/bg_no_signal"
-            android:scaleType="centerInside"
+            android:scaleType="fitXY"
             android:visibility="gone"
             />
         <TextView
@@ -28,7 +28,7 @@
             android:layout_height="wrap_content"
             android:gravity="center"
             android:text="@string/nosignal"
-            android:textSize="30sp"
+            android:textSize="@dimen/text_size_sp_25"
             android:textStyle="bold"
             android:textColor="@android:color/white"
             android:visibility="gone"

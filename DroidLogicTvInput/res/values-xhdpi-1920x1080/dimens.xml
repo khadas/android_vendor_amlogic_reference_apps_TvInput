@@ -1922,5 +1922,5 @@
     <dimen name="px_1918.0">959.0dp</dimen>
     <dimen name="px_1919.0">959.5dp</dimen>
     <dimen name="px_1920.0">960.0dp</dimen>
-
+    <dimen name="text_size_sp_25">18.75sp</dimen>
 </resources>
