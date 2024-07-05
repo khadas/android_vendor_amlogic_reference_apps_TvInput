@@ -4980,7 +4980,7 @@ public class DTVInputService extends DroidLogicTvInputService implements TvContr
                 if (mCurrentChannel.getId() == channelId && mCurrentChannel.isLocked() != lock) {
                     mCurrentChannel.setLocked(lock);
                     if (DEBUG) Log.d(TAG, "block_channel, call to tvserver");
-                    mTvControlManager.request("ADTV.block", "{\"isblocked\":" + lock + ",\"tunning\":" + false + "}");
+                    mTvControlManager.request("ADTV.block", "{\"isblocked\":" + lock + ",\"tuning\":" + false + "}");
                     if (lock) {
                         mIsChannelBlocked = true;
                     } else {

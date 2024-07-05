@@ -109,7 +109,7 @@ public class ADTVInputService extends DTVInputService {
 
             //info.print();
             if (enableChannelBlockInServer()) {
-                mTvControlManager.request("ADTV.block", "{\"isblocked\":" + info.isLocked() + ",\"tunning\":" + true + "}");
+                mTvControlManager.request("ADTV.block", "{\"isblocked\":" + info.isLocked() + ",\"tuning\":" + true + "}");
             }
             if (mSystemControlManager.getPropertyBoolean(DroidLogicTvUtils.PROP_NEED_FAST_SWITCH, false)) {
                 Log.d(TAG, "fast switch mode, no need replay channel");
