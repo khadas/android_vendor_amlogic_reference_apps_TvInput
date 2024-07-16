@@ -669,7 +669,12 @@ public class ChannelSearchActivity extends Activity implements OnClickListener, 
             DroidLogicTvUtils.setSearchMode(this, searchMode);
         }
 
-        search_type_arr_adapter = new ArrayAdapter<String>(ChannelSearchActivity.this, android.R.layout.simple_spinner_item, mSupportSearchTypeList);
+        //fix typo of IRC
+        List<String> searchTypeList = new ArrayList<>(mSupportSearchTypeList);
+        if (searchTypeList.contains("ATSC-C-LRC")) {
+            searchTypeList.set(searchTypeList.indexOf("ATSC-C-LRC"), "ATSC-C-IRC");
+        }
+        search_type_arr_adapter = new ArrayAdapter<String>(ChannelSearchActivity.this, android.R.layout.simple_spinner_item, searchTypeList);
         search_type_arr_adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item );
         mSearchTypeSetting.setAdapter(search_type_arr_adapter);
         if (mSupportSearchTypeList.contains(searchType)) {
