@@ -46,6 +46,7 @@ import android.media.tv.TvStreamConfig;
 import android.media.tv.TvInputManager.Hardware;
 import android.media.tv.TvInputManager.HardwareCallback;
 import android.os.Bundle;
+import android.os.PowerManager;
 import android.util.Log;
 import android.util.SparseArray;
 import android.media.tv.TvContract.Channels;
@@ -865,7 +866,24 @@ public abstract class DroidLogicTvInputService extends TvInputService implements
                     mSession.closeTvAudio();
                 }
             }
+            PowerManager.WakeLock audioPatchWakeLock = null;
+            if (isHdmiDeviceId(mDeviceId)) {
+                PowerManager pm = getSystemService(PowerManager.class);
+                audioPatchWakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "setSurfaceNull");
+                if (audioPatchWakeLock != null) {
+                    Log.d(TAG, "acquireWakeLock " + audioPatchWakeLock);
+                    audioPatchWakeLock.acquire();
+                }
+            }
             mHardware.setSurface(null, (isDtvSource() || mIsPip) ? mConfigs[0]: mConfigs[1]);
+            if (isHdmiDeviceId(mDeviceId)) {
+                if (audioPatchWakeLock != null) {
+                    Log.d(TAG, "releaseWakeLock " + audioPatchWakeLock);
+                    if (audioPatchWakeLock.isHeld()) {
+                        audioPatchWakeLock.release();
+                    }
+                }
+            }
             tvPlayStopped(sessionId);
             mTvControlManager.request("setTestPattern","{\"blue\":0}");//exit tv source, need test pattern is black
         }
