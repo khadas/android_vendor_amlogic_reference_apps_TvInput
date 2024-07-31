@@ -954,9 +954,8 @@ public abstract class DroidLogicTvInputService extends TvInputService implements
 
         if (getTvInputInfo(keyDeviceId) != null) {
             Log.d(TAG, "onHdmiDeviceAdded, phyaddr:" + phyaddr + " already add");
-            return null;
+            return getTvInputInfo(keyDeviceId);
         }
-
 
         Log.d(TAG, "onHdmiDeviceAdded " + deviceInfo);
 
@@ -1012,6 +1011,38 @@ public abstract class DroidLogicTvInputService extends TvInputService implements
         updateInfoListIfNeededLocked(keyDeviceId, info, true);
         return info.getId();
     }
+
+    @Override
+    public void onHdmiDeviceUpdated(HdmiDeviceInfo deviceInfo) {
+        if (deviceInfo == null) {
+            Log.e(TAG, "onHdmiDeviceUpdated device null");
+            return;
+        }
+        int phyaddr = deviceInfo.getPhysicalAddress();
+        int hdmiDeviceId = deviceInfo.getId();
+        int keyDeviceId = hdmiDeviceId + DroidLogicTvUtils.DEVICE_ID_OFFSET;
+        int sourceType = deviceInfo.getPortId() + DroidLogicTvUtils.DEVICE_ID_HDMI1 - 1;
+        if (sourceType < DroidLogicTvUtils.DEVICE_ID_HDMI1
+                || sourceType > DroidLogicTvUtils.DEVICE_ID_HDMI4
+                || sourceType != mSourceType) {
+            return;
+        }
+        Log.d(TAG, "onHdmiDeviceUpdated " + deviceInfo);
+        TvInputInfo info = getTvInputInfo(keyDeviceId);
+        if (info == null) {
+            Log.e(TAG, "onHdmiDeviceUpdated tv input info null");
+            return;
+        }
+        TvInputInfo updatedInfo = new TvInputInfo.Builder(
+            getApplicationContext(),
+            new ComponentName(DroidLogicTvUtils.TV_DROIDLOGIC_PACKAGE, getDeviceClassName()))
+            .setHdmiDeviceInfo(deviceInfo)
+            .setParentId(info.getParentId())
+            .setLabel(deviceInfo.getDisplayName())
+            .build();
+        mTvInputManager.updateTvInputInfo(updatedInfo);
+    }
+
 
     protected final BroadcastReceiver mChannelScanStartReceiver = new BroadcastReceiver() {
         @Override
