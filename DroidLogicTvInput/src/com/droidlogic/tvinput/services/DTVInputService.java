@@ -2098,6 +2098,11 @@ public class DTVInputService extends DroidLogicTvInputService implements TvContr
                         break;
                 }
 
+                if (teletext_switch && mCurrentChannel != null
+                    && mCurrentChannel.isAnalogChannel()
+                    && !mCurrentChannel.isNtscChannel()) {
+                    stop_teletext();
+                }
                 //Pal teletext request that unplug then plug in, close tt
                 if (pal_teletext) {
                     teletext_switch = false;
