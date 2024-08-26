@@ -721,4 +721,16 @@ public abstract class TvInputBaseSession extends TvInputService.Session implemen
             }
         }
     }
+
+    public boolean isRatingBlocked(TvContentRating rating) {
+        List<TvContentRating> blockedRatings = mTvInputManager.getBlockedRatings();
+        for (TvContentRating blockedRating : blockedRatings) {
+            if (rating.contains(blockedRating)) {
+                if (rating.getSubRatings() != null && blockedRating.getSubRatings() == null)
+                    continue; //sub rating can only be locked by sub rating
+                return true;
+            }
+        }
+        return false;
+    }
 }

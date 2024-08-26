@@ -455,8 +455,7 @@ public class AV1InputService extends DroidLogicTvInputService {
               Iterator<TvContentRating> rateIter = mUnblockedRatingSet.iterator();
               while (rateIter.hasNext()) {
                 TvContentRating rating = rateIter.next();
-                if (mTvInputManager.isRatingBlocked(rating))
-                {
+                if (isRatingBlocked(rating)) {
                     mUnblockedRatingSet.remove(rating);
                 }
               }
@@ -1128,8 +1127,7 @@ public class AV1InputService extends DroidLogicTvInputService {
             }
 
             for (TvContentRating rating : ratings) {
-               if (!mUnblockedRatingSet.contains(rating) && mTvInputManager
-                        .isRatingBlocked(rating)) {
+               if (!mUnblockedRatingSet.contains(rating) && isRatingBlocked(rating)) {
                     return rating;
                 }
             }

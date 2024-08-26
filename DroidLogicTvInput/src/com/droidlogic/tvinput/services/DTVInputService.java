@@ -994,7 +994,7 @@ public class DTVInputService extends DroidLogicTvInputService implements TvContr
                     Iterator<TvContentRating> rateIter = mUnblockedRatingSet.iterator();
                     while (rateIter.hasNext()) {
                         TvContentRating rating = rateIter.next();
-                        if (mTvInputManager.isRatingBlocked(rating)) {
+                        if (isRatingBlocked(rating)) {
                             rateIter.remove();
                         }
                     }
@@ -1451,8 +1451,7 @@ public class DTVInputService extends DroidLogicTvInputService implements TvContr
             Log.d(TAG, "current Ratings:"+Program.contentRatingsToString(ratings));
 
             for (TvContentRating rating : ratings) {
-                if (!mUnblockedRatingSet.contains(rating) && mTvInputManager
-                        .isRatingBlocked(rating)) {
+                if (!mUnblockedRatingSet.contains(rating) && isRatingBlocked(rating)) {
                     return rating;
                 }
             }
