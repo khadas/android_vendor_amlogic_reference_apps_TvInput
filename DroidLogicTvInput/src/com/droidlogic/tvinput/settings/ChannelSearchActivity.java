@@ -404,10 +404,11 @@ public class ChannelSearchActivity extends Activity implements OnClickListener, 
 
         HashMap<String, Object> item = new HashMap<String, Object>();
         item.put(STRING_NAME, getResources().getString(R.string.frequency_l) + ":");
-        item.put(STRING_STATUS, Double.toString(event.getFrequency() / (1000 * 1000)) +
-                getResources().getString(R.string.mhz));
-        Log.d(TAG, "***** frequency : " + Double.toString(event.getFrequency() / (1000 * 1000)) +
-                getResources().getString(R.string.mhz));
+        String frequency = event.getFrequency() % (1000 * 1000) == 0
+                ? String.valueOf(event.getFrequency() / (1000 * 1000))
+                : String.format("%.2f", event.getFrequency() / (1000 * 1000.0));
+        item.put(STRING_STATUS, frequency + getResources().getString(R.string.mhz));
+        Log.d(TAG, "***** frequency : " + frequency + getResources().getString(R.string.mhz));
         list.add(item);
 
         item = new HashMap<String, Object>();
