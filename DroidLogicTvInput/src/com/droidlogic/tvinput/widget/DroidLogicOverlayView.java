@@ -23,7 +23,9 @@ import android.view.animation.Animation;
 import android.view.animation.LinearInterpolator;
 import android.view.animation.TranslateAnimation;
 import android.widget.HorizontalScrollView;
+import android.widget.LinearLayout;
 import android.graphics.Color;
+import com.droidlogic.tvinput.R;
 
 public abstract class DroidLogicOverlayView extends FrameLayout {
     private static final String TAG = "DroidLogicOverlayView";
@@ -61,6 +63,12 @@ public abstract class DroidLogicOverlayView extends FrameLayout {
     }
 
     public void setImage(int resId) {
+        LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        if (R.drawable.bg_no_signal == resId) {
+            layoutParams = new LinearLayout.LayoutParams(getResources().getDimensionPixelSize(R.dimen.px_621_0), getResources().getDimensionPixelSize(R.dimen.px_400_0));
+        }
+        mImageView.setLayoutParams(layoutParams);
         mImageView.setImageResource(resId);
     }
 
@@ -179,5 +187,4 @@ public abstract class DroidLogicOverlayView extends FrameLayout {
         mTextView = null;
         mSubtitleView = null;
     }
-
 }
