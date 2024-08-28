@@ -1240,6 +1240,9 @@ public class DTVInputService extends DroidLogicTvInputService implements TvContr
 
             setMonitor(info);
             mLastChannel = mCurrentChannel;
+            if (mHandler != null) {
+                mHandler.removeMessages(MSG_PARENTAL_CONTROL);
+            }
             checkContentBlockNeeded(info);
             //dealt in TvControlManager.EVENT_AV_PLAYBACK_RESUME
             //showRadioPicture(1000);//display after 1s
@@ -1307,7 +1310,7 @@ public class DTVInputService extends DroidLogicTvInputService implements TvContr
             if (DEBUG) Log.d(TAG, "needChannelBlock:"+needChannelBlock);
             needChannelBlock = isParentControlEnabled & needChannelBlock;
             if (DEBUG) Log.d(TAG, "updated needChannelBlock:"+needChannelBlock);
-            if ((mChannelBlocked != -1) && (mChannelBlocked == 1) == needChannelBlock
+            if (isTvPlaying && (mChannelBlocked != -1) && (mChannelBlocked == 1) == needChannelBlock
                     && (!needChannelBlock || (needChannelBlock && contentRating != null && contentRating.equals(mLastBlockedRating))))
                 //if(!isBlockNoRatingEnable)
                 return;
