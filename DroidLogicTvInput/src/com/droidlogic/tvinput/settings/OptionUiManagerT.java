@@ -287,11 +287,18 @@ public class OptionUiManagerT implements  OnFocusChangeListener, TvControlManage
             atvfrequencyend = Integer.valueOf(channelend) * 1000000;
         } else if (DroidLogicTvUtils.TV_SEARCH_MODE_MANUAL.equals(DataProviderManager.getStringValue(mContext, DroidLogicTvUtils.TV_SEARCH_MODE, ""))
                 && DroidLogicTvUtils.isAtscCountry(mContext)) {
-            frequency = Integer.valueOf(channel) * 1000000;
-            atvfrequency = Integer.valueOf(channel) * 1000000 + 250000;
-            frequencyend = Integer.valueOf(channelend) > 0 ? Integer.valueOf(channelend)* 1000000 : (Integer.valueOf(channel) + 1) * 1000000 - 1;
-            atvfrequencyend = Integer.valueOf(channel) * 1000000 + 250000;
-            isATVManualUnderATSCSystem = true;
+            int is_number_search = DataProviderManager.getIntValue(mContext, DroidLogicTvUtils.IS_NUMBER_SEARCH, 0);
+            if (is_number_search == 0) {
+                atvfrequencyend = atvfrequency = frequency = (int)(Double.parseDouble(channel) * 1000000);
+                frequencyend = ((int)Double.parseDouble(channel) + 1) * 1000000 - 1;;
+                isATVManualUnderATSCSystem = true;
+            } else {
+                Log.d(TAG, "number search " + is_number_search);
+                frequency = getDvbFrequencyByPd(Integer.valueOf(channel));
+                atvfrequency = getAtvFrequencyByPd(Integer.valueOf(channel));
+                frequencyend = 0;
+                atvfrequencyend = 0;
+            }
         } else {
             frequency = getDvbFrequencyByPd(Integer.valueOf(channel));
             atvfrequency = getAtvFrequencyByPd(Integer.valueOf(channel));

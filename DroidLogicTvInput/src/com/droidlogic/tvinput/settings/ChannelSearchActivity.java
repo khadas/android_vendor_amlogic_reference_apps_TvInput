@@ -1069,6 +1069,8 @@ public class ChannelSearchActivity extends Activity implements OnClickListener, 
             mDvbcSymbolRateText.setVisibility(View.GONE);
             mDvbcSymbolRateValue.setVisibility(View.GONE);
         } else {
+            mInputChannelFrom.setInputType(InputType.TYPE_CLASS_NUMBER);
+            mInputChannelTo.setInputType(InputType.TYPE_CLASS_NUMBER);
             mAllInputLayout.setVisibility(View.VISIBLE);
             //show start frequency and end frequency as need
             if (mATvAutoScanMode == TvScanConfig.TV_ATV_AUTO_ALL_BAND &&
@@ -1096,6 +1098,7 @@ public class ChannelSearchActivity extends Activity implements OnClickListener, 
                 mDvbcSymbolRateValue.setVisibility(View.VISIBLE);
                 mDvbcSymbolRateValue.setHint(DroidLogicTvUtils.getDvbcSymbolRate(this) + "");
             } else if (TvScanConfig.TV_SEARCH_MODE.get(TvScanConfig.TV_SEARCH_MANUAL_INDEX).equals(DroidLogicTvUtils.getSearchMode(this)) && DroidLogicTvUtils.isAtscCountry(this)) {
+                mInputChannelFrom.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
                 mInputChannelFrom.setHint(HINT_CHANNEL_FREQUENCY);
                 mInputChannelTo.setFilters(new InputFilter[]{new InputFilter.LengthFilter(10)});
                 mInputChannelFromText.setText(R.string.tv_search_channel_frequency);
@@ -1111,10 +1114,6 @@ public class ChannelSearchActivity extends Activity implements OnClickListener, 
                 mDvbcSymbolRateText.setVisibility(View.GONE);
                 mDvbcSymbolRateValue.setVisibility(View.GONE);
             }
-
-            mInputChannelFrom.setInputType(InputType.TYPE_CLASS_NUMBER);
-            mInputChannelTo.setInputType(InputType.TYPE_CLASS_NUMBER);
-
 
             if (TvScanConfig.TV_SEARCH_MODE.get(TvScanConfig.TV_SEARCH_NIT_INDEX).equals(DroidLogicTvUtils.getSearchMode(this))) {
                 mToInputLayout.setVisibility(View.VISIBLE);
