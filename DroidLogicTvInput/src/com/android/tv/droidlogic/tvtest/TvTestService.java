@@ -91,7 +91,7 @@ public class TvTestService extends Service {
     private static final String ATSC_MODE_AIR = "ATSC-T";
     private static final String ATSC_MODE_CABLE_AUTO = "ATSC-C-AUTO";
     private static final String DROP_FRAME_COUNT_NODE = "/sys/class/vdec/vdec_status";
-    private static final String REMOTE_PROTOCOL = "/sys/devices/virtual/remote/amremote/protocol";
+    private static final String REMOTE_PROTOCOL = "/sys/devices/virtual/remote0/amremote0/protocol";
 
     private static final int ATSC_DTV_DEFAULT_CHANNELNUM = 1;
     private static final int ATSC_NOT_DTV_DEFAULT_FREQUENCY = 57000000;
