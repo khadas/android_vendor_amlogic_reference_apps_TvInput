@@ -5398,7 +5398,7 @@ public class DTVInputService extends DroidLogicTvInputService implements TvContr
     }
 
     public TvContentRating[] parseDRatingsT(String jsonString, TvDataBaseManager tvdatamanager, String title, Uri channeluri, long programid, long starttime) {
-        return null;
+        return  DroidLogicTvUtils.parseDRatings(jsonString);
     }
 
     @Override
