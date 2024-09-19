@@ -27,7 +27,8 @@ LOCAL_USES_LIBRARIES := droidlogic.software.core droidlogic.tv.software.core
 
 LOCAL_STATIC_JAVA_LIBRARIES := \
     vendor.amlogic.hardware.tvserver-V1-java \
-    androidx-constraintlayout_constraintlayout
+    androidx-constraintlayout_constraintlayout \
+    droidlogic-tvinput_dtvkit_controller
 
 LOCAL_JNI_SHARED_LIBRARIES := \
     libjnidtvepgscanner \
@@ -37,6 +38,18 @@ LOCAL_REQUIRED_MODULES := libsubtitlemanager_jni
 LOCAL_VENDOR_MODULE := true
 
 include $(BUILD_PACKAGE)
+
+include $(CLEAR_VARS)
+LOCAL_MODULE := droidlogic-tvinput_dtvkit_controller
+LOCAL_MODULE_CLASS := JAVA_LIBRARIES
+LOCAL_MODULE_TAGS := optional
+LOCAL_SDK_VERSION := current
+LOCAL_SRC_FILES := libs/dtvkit_controller.jar
+LOCAL_MODULE_SUFFIX := $(COMMON_JAVA_PACKAGE_SUFFIX)
+LOCAL_UNINSTALLABLE_MODULE := true
+LOCAL_LICENSE_KINDS := SPDX-license-identifier-Apache-2.0
+LOCAL_LICENSE_CONDITIONS := notice
+include $(BUILD_PREBUILT)
 
 include $(call all-makefiles-under,$(LOCAL_PATH))
 

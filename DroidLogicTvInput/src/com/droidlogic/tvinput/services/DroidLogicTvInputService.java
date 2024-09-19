@@ -63,6 +63,7 @@ import java.util.HashMap;
 import java.util.concurrent.Executor;
 
 import org.xmlpull.v1.XmlPullParserException;
+import org.droidlogic.dtvkit.DtvKitController;
 
 import android.content.IntentFilter;
 import android.content.BroadcastReceiver;
@@ -126,6 +127,7 @@ public abstract class DroidLogicTvInputService extends TvInputService implements
     private AudioManager mAudioManager;
 
     private Handler mHandler = new Handler();
+    private boolean isTunerFramework;
 
     private HardwareCallback mHardwareCallback = new HardwareCallback(){
         @Override
@@ -205,6 +207,10 @@ public abstract class DroidLogicTvInputService extends TvInputService implements
         initTvPlaySetting();
         mDroidAudioManager = DroidAudioManager.getInstance(getApplicationContext());
         mAudioManager = (AudioManager) getApplicationContext().getSystemService(Context.AUDIO_SERVICE);
+        isTunerFramework = mSystemControlManager.getPropertyBoolean("vendor.tv.dtv.tuner.framework.enable", false);
+        if (isTunerFramework) {
+            DtvKitController.getInstance(this);
+        }
     }
 
     /**
@@ -775,6 +781,10 @@ public abstract class DroidLogicTvInputService extends TvInputService implements
             Log.d(TAG, "onSetSurface get invalid surface");
             return;
         } else if (surface != null) {
+            if (isTunerFramework && surface != mSurface) {
+                Log.d(TAG, "release dtv device");
+                DtvKitController.getInstance(this).releaseDtvDevice();
+            }
             if (mSurface != null && surface != null && mSurface != surface && mSession != null) {
                 boolean needStopTv = !TextUtils.equals(session.getInputId(), mSession.getInputId());
                 Log.d(TAG, "TvView swithed,  needStopTv=" + needStopTv);

@@ -40,6 +40,8 @@ import com.droidlogic.app.tv.TvDataBaseManager;
 import com.droidlogic.app.tv.TvMultilingualText;
 import com.droidlogic.app.tv.TvScanConfig;
 import com.droidlogic.app.DataProviderManager;
+
+import org.droidlogic.dtvkit.DtvKitController;
 import com.droidlogic.tvinput.R;
 
 import java.io.IOException;
@@ -193,6 +195,11 @@ public class OptionUiManagerT implements  OnFocusChangeListener, TvControlManage
         mSystemControlManager = SystemControlManager.getInstance();
         mTvDataBaseManager = new TvDataBaseManager(mContext);
         registerChannelScanStartReceiver();
+        boolean isTunerFramework = mSystemControlManager.getPropertyBoolean("vendor.tv.dtv.tuner.framework.enable", false);
+        if (isTunerFramework) {
+            Log.d(TAG, "release dtv device");
+            DtvKitController.getInstance(mContext).releaseDtvDevice();
+        }
     }
 
     public int getOptionTag() {
