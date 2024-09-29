@@ -64,6 +64,7 @@ import com.droidlogic.app.DataProviderManager;
 import com.droidlogic.app.SystemControlManager;
 import android.media.tv.TvTrackInfo;
 import android.widget.Toast;
+import com.droidlogic.app.tv.TvControlManager;
 
 public class AV1InputService extends DroidLogicTvInputService {
     private static final String TAG = AV1InputService.class.getSimpleName();
@@ -71,6 +72,7 @@ public class AV1InputService extends DroidLogicTvInputService {
     private int id = 0;
     private Map<Integer, AV1InputSession> sessionMap = new HashMap<>();
     private ChannelInfo mCurrentChannel = null;
+    protected TvControlManager mTvControlManager;
     private TvDataBaseManager mTvDataBaseManager;
     protected List<ChannelInfo.Subtitle> mCurrentSubtitles;
     protected ChannelInfo.Subtitle mCurrentSubtitle;
@@ -148,6 +150,7 @@ public class AV1InputService extends DroidLogicTvInputService {
         super.onCreate();
         initInputService(DroidLogicTvUtils.DEVICE_ID_AV1, AV1InputService.class.getName());
 
+        mTvControlManager = TvControlManager.getInstance();
         IntentFilter intentFilter = new IntentFilter();
         intentFilter.addAction(TvInputManager.ACTION_BLOCKED_RATINGS_CHANGED);
         intentFilter.addAction(TvInputManager.ACTION_PARENTAL_CONTROLS_ENABLED_CHANGED);
@@ -776,6 +779,7 @@ public class AV1InputService extends DroidLogicTvInputService {
 
             mChannelBlocked = (needChannelBlock ? 1 : 0);
             if (needChannelBlock) {
+                mTvControlManager.request("ADTV.BlockCurrentChannel", "");
                 if (contentRating != null) {
                     Log.d(TAG, "notifyBlock:"+contentRating.flattenToString());
                     notifyContentBlocked(contentRating);
@@ -787,6 +791,7 @@ public class AV1InputService extends DroidLogicTvInputService {
             } else {
                 synchronized(mLock) {
                    // if (mCurrentChannel != null) {
+                        mTvControlManager.request("ADTV.UnblockCurrentChannel", "");
                         playProgram(mCurrentChannel);
                         Log.d(TAG, "notifyAllowed");
                         notifyContentAllowed();
