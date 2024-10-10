@@ -857,6 +857,16 @@ public class AV1InputService extends DroidLogicTvInputService {
                 return super.onKeyUp(keyCode, event);
             else {
                 switch (keyCode) {
+                    case 7:
+                    case 8:
+                    case 9:
+                    case 10:
+                    case 11:
+                    case 12:
+                    case 13:
+                    case 14:
+                    case 15:
+                    case 16:
                     case KEY_RED: //Red
                     case KEY_GREEN: //Green
                     case KEY_YELLOW: //Yellow
