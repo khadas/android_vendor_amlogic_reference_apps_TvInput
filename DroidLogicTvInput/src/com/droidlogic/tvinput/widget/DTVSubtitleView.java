@@ -1551,7 +1551,7 @@ public class DTVSubtitleView extends ViewGroup {
                             bitmap.recycle();
                         Rect src = new Rect(0, 0, width, height);
                         Rect dsc;
-                        if (getWidth() < width || getHeight() < height) {
+                        if (getWidth() > 0 && (getWidth() < width || getHeight() < height)) {
                             float xRatio = (float) getWidth() / (float) width;
                             float yRatio = (float) getHeight() / (float) height;
                             int xOffSet = (int) ((float) src_x * xRatio);

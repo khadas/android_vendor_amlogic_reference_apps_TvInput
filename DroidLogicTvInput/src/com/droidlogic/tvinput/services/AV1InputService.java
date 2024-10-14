@@ -820,9 +820,9 @@ public class AV1InputService extends DroidLogicTvInputService {
                         0,
                         "");
                 mSubtitleView.setActive(true);
+                enableSubtitleShow(true);
                 mSubtitleView.startSub();
                 mSubtitleView.setTTSwitch(false);
-                enableSubtitleShow(true);
                 Log.e(TAG, "teletext_switch " + teletext_switch + " id");
             } else {
                 Toast.makeText(mContext, "No teletext, no channel info", Toast.LENGTH_SHORT).show();
@@ -1097,8 +1097,8 @@ public class AV1InputService extends DroidLogicTvInputService {
                             mCurrentCCStyle == -1 ? temp : mCurrentCCStyle, 0, 0, "");
                 }
                 mSubtitleView.setActive(true);
-                mSubtitleView.startSub();
                 enableSubtitleShow(true);
+                mSubtitleView.startSub();
 
             } else if (signalFmt == SIGNAL_PAL_FMT) {
                 if (teletext_switch) {

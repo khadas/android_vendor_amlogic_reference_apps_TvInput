@@ -1777,9 +1777,9 @@ public class DTVInputService extends DroidLogicTvInputService implements TvContr
                         0,
                         "");
                 mSubtitleView.setActive(true);
+                enableSubtitleShow(true);
                 mSubtitleView.startSub();
                 mSubtitleView.setTTSwitch(false);
-                enableSubtitleShow(true);
                 Log.e(TAG, "teletext_switch " + teletext_switch + " id");
             } else {
                 Toast.makeText(mContext, "No teletext, no channel info", Toast.LENGTH_SHORT).show();
