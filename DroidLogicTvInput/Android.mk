@@ -25,6 +25,8 @@ LOCAL_REQUIRED_MODULES := droidlogic.software.core droidlogic.tv.software.core
 LOCAL_JAVA_LIBRARIES := droidlogic.software.core droidlogic.tv.software.core
 LOCAL_USES_LIBRARIES := droidlogic.software.core droidlogic.tv.software.core
 
+LOCAL_AAPT_FLAGS := --no-resource-deduping
+
 LOCAL_STATIC_JAVA_LIBRARIES := \
     vendor.amlogic.hardware.tvserver-V1-java \
     androidx-constraintlayout_constraintlayout \
