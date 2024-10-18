@@ -85,6 +85,7 @@ public abstract class TvInputBaseSession extends TvInputService.Session implemen
     private Context mContext;
     public int mId;
     private String mInputId;
+    private TvInputInfo mTvInputInfo;
     private int mDeviceId;
     private DroidAudioManager mDroidAudioManager;
     private TvInputManager mTvInputManager;
@@ -128,6 +129,10 @@ public abstract class TvInputBaseSession extends TvInputService.Session implemen
         mDroidLogicHdmiCecManager = DroidLogicHdmiCecManager.getInstance(mContext);
         isHdmiDevice = (DroidLogicTvUtils.parseTvSourceTypeFromDeviceId(deviceId) == TvControlManager.SourceInput_Type.SOURCE_TYPE_HDMI);
         sendSessionMessage(MSG_REGISTER_BROADCAST);
+
+        if (mTvInputManager != null) {
+            mTvInputInfo = mTvInputManager.getTvInputInfo(mInputId);
+        }
     }
 
     public void setSessionId(int id) {
@@ -466,9 +471,13 @@ public abstract class TvInputBaseSession extends TvInputService.Session implemen
         if (!isHdmiDevice) {
             return false;
         }
-        if (mDroidLogicHdmiCecManager.getHdmiDeviceInfo(mInputId) == null) {
+        String inputId = mInputId;
+        if (mTvInputInfo != null && mTvInputInfo.getParentId() != null) {
+            inputId = mTvInputInfo.getParentId();
+        }
+        if (mDroidLogicHdmiCecManager.getHdmiDeviceInfo(inputId) == null) {
             if (DEBUG) {
-                Log.d(TAG, "no send key for no hdmi device " + mInputId);
+                Log.d(TAG, "no send key for no hdmi device " + inputId);
             }
             return false;
         }
@@ -481,9 +490,13 @@ public abstract class TvInputBaseSession extends TvInputService.Session implemen
         if (!isHdmiDevice) {
             return false;
         }
-        if (mDroidLogicHdmiCecManager.getHdmiDeviceInfo(mInputId) == null) {
+        String inputId = mInputId;
+        if (mTvInputInfo != null && mTvInputInfo.getParentId() != null) {
+            inputId = mTvInputInfo.getParentId();
+        }
+        if (mDroidLogicHdmiCecManager.getHdmiDeviceInfo(inputId) == null) {
             if (DEBUG) {
-                Log.d(TAG, "no send key for no hdmi device " + mInputId);
+                Log.d(TAG, "no send key for no hdmi device " + inputId);
             }
             return false;
         }
