@@ -747,6 +747,11 @@ public class DTVInputService extends DroidLogicTvInputService implements TvContr
                     long channelId = bundle.getLong("channel_id");
                     mIsPreviousChannelBlocked = mIsChannelBlocked;
                     doChannelBlockToServer(lock, channelId);
+                    if (lock) {
+                        stopSubtitle();
+                    } else {
+                        tryStartSubtitle(mCurrentChannel);
+                    }
                 } else {
                     if (DEBUG) Log.d(TAG, "do private cmd: ACTION_BLOCK_CHANNEL:"+ bundle.getBoolean(DroidLogicTvUtils.PARAM_CHANNEL_BLOCK_ENABLE, false));
                     mIsPreviousChannelBlocked = mIsChannelBlocked;
@@ -792,6 +797,7 @@ public class DTVInputService extends DroidLogicTvInputService implements TvContr
                 boolean status = bundle.getBoolean(DroidLogicTvUtils.ACTION_TIF_AFTER_TUNE, false);
                 if (DEBUG) Log.d(TAG, "do private cmd:"+ DroidLogicTvUtils.ACTION_TIF_AFTER_TUNE + ", status:" + status);
             } else if ("unblockContent".equals(action)) {
+                tryStartSubtitle(mCurrentChannel);
                 if (!enableChannelBlockInServer()) {
                     mTvControlManager.request("ADTV.UnblockCurrentChannel", "");
                     return;

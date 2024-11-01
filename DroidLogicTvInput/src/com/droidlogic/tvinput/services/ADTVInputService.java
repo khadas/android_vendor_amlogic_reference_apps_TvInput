@@ -225,8 +225,9 @@ public class ADTVInputService extends DTVInputService {
             }
 
             notifyTracks(info);
-            tryStartSubtitle(info);
-
+            if (!info.isLocked()) {
+                tryStartSubtitle(info);
+            }
             isTvPlaying = true;
             return true;
         }
