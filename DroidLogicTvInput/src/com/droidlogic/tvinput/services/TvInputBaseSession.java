@@ -125,6 +125,7 @@ public abstract class TvInputBaseSession extends TvInputService.Session implemen
     int mVideoWidth = 0;
     int mVideoHeight = 0;
     int mVideoFrameRate = 0;
+    private int mOverlayViewWidth = 0;
 
     private PlayerState mPlayerState = PlayerState.STOPPED;
 
@@ -328,6 +329,10 @@ public abstract class TvInputBaseSession extends TvInputService.Session implemen
     @Override
     public void onOverlayViewSizeChanged(int width, int height) {
         Log.d(TAG, "onOverlayViewSizeChanged: "+width+","+height);
+        if (width != mOverlayViewWidth && mOverlayViewWidth != 0) {
+            mOverlayView.updateView();
+        }
+        mOverlayViewWidth = width;
     }
 
     @Override

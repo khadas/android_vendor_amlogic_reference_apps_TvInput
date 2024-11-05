@@ -41,6 +41,7 @@ public abstract class DroidLogicOverlayView extends FrameLayout {
     protected ImageView mDoblyVisionImageView;
     protected HorizontalScrollView mEasScrollView;
     protected TranslateAnimation mRigthToLeftAnim;
+    private int mImageViewResId;
 
     public DroidLogicOverlayView(Context context) {
         this(context, null);
@@ -63,6 +64,7 @@ public abstract class DroidLogicOverlayView extends FrameLayout {
     }
 
     public void setImage(int resId) {
+        mImageViewResId = resId;
         LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         if (R.drawable.bg_no_signal == resId) {
@@ -186,5 +188,12 @@ public abstract class DroidLogicOverlayView extends FrameLayout {
         mImageView = null;
         mTextView = null;
         mSubtitleView = null;
+    }
+
+    public void updateView() {
+        if (mImageView.getVisibility() == VISIBLE) {
+            setImage(mImageViewResId);
+        }
+        mTextView.setTextSize(TypedValue.COMPLEX_UNIT_PX, getResources().getDimension(R.dimen.text_size_sp_25));
     }
 }
