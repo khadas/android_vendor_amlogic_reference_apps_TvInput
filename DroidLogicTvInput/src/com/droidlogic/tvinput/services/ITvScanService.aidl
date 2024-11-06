@@ -42,4 +42,6 @@ interface ITvScanService{
     void registerListener(IUpdateUiCallbackListener listener);
 
     void unregisterListener(IUpdateUiCallbackListener listener);
+
+    void syncChannelsToUser(String inputId, int userId);
 }

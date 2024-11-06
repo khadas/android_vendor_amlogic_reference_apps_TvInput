@@ -30,6 +30,7 @@ import android.os.Environment;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.Message;
+import android.os.UserHandle;
 import android.text.TextUtils;
 import android.util.Log;
 import android.view.KeyEvent;
@@ -48,6 +49,7 @@ import com.droidlogic.app.DroidAudioManager;
 import com.droidlogic.tvinput.Utils;
 
 import com.droidlogic.app.tv.TvDataBaseManager;
+import com.droidlogic.app.tv.TvScanManager;
 import com.droidlogic.app.tv.TvChannelParams;
 import com.droidlogic.app.tv.DroidLogicTvUtils;
 import com.droidlogic.app.tv.ChannelInfo;
@@ -256,6 +258,9 @@ public class DTVInputService extends DroidLogicTvInputService implements TvContr
 
         registerChannelScanStartReceiver();
 
+        //update for multi users
+        trySyncChannelsForKidsUserOnCreate();
+
         IntentFilter intentFilter = new IntentFilter();
         intentFilter.addAction(TvInputManager.ACTION_BLOCKED_RATINGS_CHANGED);
         intentFilter
@@ -285,6 +290,54 @@ public class DTVInputService extends DroidLogicTvInputService implements TvContr
         } catch (Exception ignore) {
         }
         mHasPreferLanguageFeature = (ret == 1);
+    }
+
+    private void trySyncChannelsForKidsUserOnCreate() {
+        int userId = UserHandle.myUserId();
+        if (userId > 0 && this.getClass().getName().equals(DTVInputService.class.getName())) {
+            new Thread(() -> {
+                boolean needSyncChannels = false;
+                String searchType = DroidLogicTvUtils.getDtvType(getApplicationContext());
+                TvDataBaseManager tvDataBaseManager = new TvDataBaseManager(getApplicationContext());
+                final String ADTV_INPUT_ID = "com.droidlogic.tvinput/.services.ADTVInputService/HW16";
+                List<ChannelInfo> channelList = tvDataBaseManager.getChannelList(ADTV_INPUT_ID, ChannelInfo.COMMON_PROJECTION, null, null);
+                if (channelList.size() == 0)
+                    needSyncChannels = true;
+                else {
+                    ChannelInfo firstDtvChannel = null;
+                    for (ChannelInfo channel : channelList) {
+                        if (channel.isDigitalChannel()) {
+                            firstDtvChannel = channel;
+                            break;
+                        }
+                    }
+                    if (firstDtvChannel != null && !firstDtvChannel.getType().equals(searchType)) {
+                        Log.i(TAG, "syncChannelsToUser: DTV SYS changed, clear channels of user " +
+                            userId + ", and sync to the new channels");
+                        tvDataBaseManager.deleteChannels(ADTV_INPUT_ID);
+                        needSyncChannels = true;
+                    }
+                }
+
+                if (needSyncChannels) {
+                    Log.i(TAG, "syncChannelsToUser: Try to copy channels from user 0 to user " + userId);
+                    int count = 0;
+                    TvScanManager tvScanManager = TvScanManager.getInstance(getApplicationContext(), null);
+                    while (count < 100) {
+                        if (tvScanManager.isConnected()) {
+                            tvScanManager.syncChannelsToUser(ADTV_INPUT_ID, userId);
+                            break;
+                        } else {
+                            try {
+                                Thread.sleep(100);
+                            } catch (Exception ignore) {
+                            }
+                            count ++;
+                        }
+                    }
+                }
+            }).start();
+        }
     }
 
     @Override
@@ -457,7 +510,7 @@ public class DTVInputService extends DroidLogicTvInputService implements TvContr
     /*set below 3 vars true to enable tracks-auto-select in this service.*/
     protected static boolean subtitleAutoSave = true;
     protected static boolean audioAutoSave = true;
-    protected static boolean subtitleAutoStart = true;
+    protected static boolean subtitleAutoStart = false;
     protected static boolean subtitleTifMode = true;
 
     /*associate audio*/
@@ -808,6 +861,24 @@ public class DTVInputService extends DroidLogicTvInputService implements TvContr
         }
 
         @Override
+        public void onSetCaptionEnabled(boolean enabled) {
+            super.onSetCaptionEnabled(enabled);
+            Log.d(TAG, "onSetCaptionEnabled:" + enabled);
+
+            boolean changed = false;
+            if (subtitleAutoStart != enabled) {
+                changed = true;
+                subtitleAutoStart = enabled;
+            }
+            if (changed && mHandler != null && mCurrentChannel != null) {
+                mHandler.removeMessages(MSG_CAPTION_SWITCH_SUBTITLE_ONOFF);
+                Message msg = mHandler.obtainMessage(MSG_CAPTION_SWITCH_SUBTITLE_ONOFF);
+                msg.arg1 = enabled ? 1 : 0;
+                mHandler.sendMessageDelayed(msg, 100);
+            }
+        }
+
+        @Override
         public void doUnblockContent(TvContentRating rating) {
             super.doUnblockContent(rating);
             if (rating != null) {
@@ -838,6 +909,8 @@ public class DTVInputService extends DroidLogicTvInputService implements TvContr
         public static final int MSG_START_AUDIO_AD_MAIN_MIX = 25;
         public static final int MSG_GET_SIGNAL_STRENGTH = 26;
         public static final int MSG_GET_SIGNAL_STRENGTH_PERIOD = 1000;//MS
+
+        public static final int MSG_CAPTION_SWITCH_SUBTITLE_ONOFF = 30;
 
         protected void initWorkThread() {
             if (DEBUG) Log.d(TAG, "initWorkThread");
@@ -919,11 +992,11 @@ public class DTVInputService extends DroidLogicTvInputService implements TvContr
                                 case MSG_UPDATE_VIDEO_RESOLUTION:
                                     //Log.d(TAG,"receive MSG_UPDATE_VIDEO_RESOLUTION");
                                     String new_frame_count =  mSystemControlManager.readSysFs("/sys/module/aml_media/parameters/new_frame_count");
-                                    if (TextUtils.isEmpty(new_frame_count) || Integer.parseInt(new_frame_count) == 0) {
-                                        mHandler.sendEmptyMessageDelayed(MSG_UPDATE_VIDEO_RESOLUTION, 200);
+                                    String height = mSystemControlManager.readSysFs("/sys/class/video/frame_height");
+                                    if (TextUtils.isEmpty(new_frame_count) || Integer.parseInt(new_frame_count) == 0 || Utils.isVideoHeightInValid(height)) {
+                                        mHandler.sendEmptyMessageDelayed(MSG_UPDATE_VIDEO_RESOLUTION, 500);
                                         break;
                                     }
-                                    String height = mSystemControlManager.readSysFs("/sys/class/video/frame_height");
                                     String pi = mSystemControlManager.readSysFs("/sys/class/video/frame_original_format");
                                     String format = DroidLogicTvUtils.convertVideoFormat(height, pi);
                                     Log.i(TAG,"height : " + height + " pi " + pi + " currentChannel format : " + mCurrentChannel.getVideoFormat());
@@ -967,6 +1040,19 @@ public class DTVInputService extends DroidLogicTvInputService implements TvContr
                                                 MSG_GET_SIGNAL_STRENGTH_PERIOD);
                                     }
                                     break;
+                                case MSG_CAPTION_SWITCH_SUBTITLE_ONOFF: {
+                                    int start = msg.arg1;
+                                    if (mCurrentChannel != null) {
+                                        String trackId = null;
+                                        if (start == 1 && mCurrentSubtitle == null) {
+                                            int idx = getSubtitleAuto(mCurrentChannel);
+                                            if (idx >= 0 && mCurrentSubtitles.size() > idx)
+                                                trackId = generateSubtitleIdString(mCurrentSubtitles.get(idx));
+                                        }
+                                        onSelectTrack(TvTrackInfo.TYPE_SUBTITLE, trackId);
+                                    }
+                                    break;
+                                }
                                 default:
                                     break;
                             }
@@ -1053,7 +1139,7 @@ public class DTVInputService extends DroidLogicTvInputService implements TvContr
             }
             mIsChannelScrambled = false;
 
-            subtitleAutoStart = mSystemControlManager.getPropertyBoolean(DTV_SUBTITLE_AUTO_START, true);
+            //subtitleAutoStart = mSystemControlManager.getPropertyBoolean(DTV_SUBTITLE_AUTO_START, true);
             //subtitleAutoSave = subtitleAutoStart;
             subtitleTifMode = mSystemControlManager.getPropertyBoolean(DTV_SUBTITLE_TIF_COMPATIABLE, true);
 
@@ -1879,7 +1965,7 @@ public class DTVInputService extends DroidLogicTvInputService implements TvContr
 
         @Override
         public boolean onSelectTrack(int type, String trackId) {
-            if (DEBUG) Log.d(TAG, "onSelectTrack: [type:" + type + "] [id:" + trackId + "]");
+            Log.d(TAG, "onSelectTrack: [type:" + type + "] [id:" + trackId + "]");
 
             if (mCurrentChannel == null)
                 return false;
@@ -1942,6 +2028,14 @@ public class DTVInputService extends DroidLogicTvInputService implements TvContr
                             if (DEBUG) Log.d(TAG, "send MSG_MIX_AD_MAIN status = " + needMixAdMain);
                             mHandler.obtainMessage(MSG_MIX_AD_MAIN, (needMixAdMain ? 1 : 0), 0).sendToTarget();
                         }
+
+                        if (audioAutoSave && mCurrentChannel != null) {
+                            if (DEBUG) Log.d(TAG, "audioAutoSave: idx=" + index);
+                            mCurrentChannel.setAudioTrackIndex(index);
+                            mTvDataBaseManager.updateSingleChannelInternalProviderData(mCurrentChannel.getId(),
+                                    ChannelInfo.KEY_AUDIO_TRACK_INDEX, String.valueOf(index));
+                        }
+
                     } else {
                         if (DEBUG) Log.d(TAG, "same audio track");
                     }
@@ -1949,19 +2043,13 @@ public class DTVInputService extends DroidLogicTvInputService implements TvContr
 
                 notifyTrackSelected(type, trackId);
 
-                if (audioAutoSave) {
-                    if (mCurrentChannel != null) {
-                        if (DEBUG) Log.d(TAG, "audioAutoSave: idx=" + index);
-                        mCurrentChannel.setAudioTrackIndex(index);
-                        mTvDataBaseManager.updateSingleChannelInternalProviderData(mCurrentChannel.getId(),
-                                ChannelInfo.KEY_AUDIO_TRACK_INDEX, String.valueOf(index));
-                    }
-                }
-
                 return true;
 
             } else if (type == TvTrackInfo.TYPE_SUBTITLE) {
                 int index = -1;
+                if (mHandler != null) {
+                    mHandler.removeMessages(MSG_CAPTION_SWITCH_SUBTITLE_ONOFF);
+                }
                 if (trackId == null) {
                     if (isAtsc(mCurrentChannel) && !subtitleTifMode) {
                         mSystemControlManager.setProperty(DTV_SUBTITLE_CS_PREFER, String.valueOf(-1));
@@ -1970,6 +2058,9 @@ public class DTVInputService extends DroidLogicTvInputService implements TvContr
                     stopSubtitleUser(mCurrentChannel);
                     index = -2;
                 } else {
+                    if (!subtitleAutoStart) {
+                        subtitleAutoStart = true;
+                    }
                     ChannelInfo.Subtitle subtitle = parseSubtitleIdString(trackId);
                     if (isAtsc(mCurrentChannel) && !subtitleTifMode) {
                         mSystemControlManager.setProperty(DTV_SUBTITLE_CS_PREFER, String.valueOf(subtitle.mPid));
@@ -1987,9 +2078,9 @@ public class DTVInputService extends DroidLogicTvInputService implements TvContr
                 if (subtitleAutoSave) {
                     if (mCurrentChannel != null) {
                         if (DEBUG) Log.d(TAG, "subtitleAutoSave: idx=" + index);
-                        mCurrentChannel.setSubtitleTrackIndex(index);
-                        mTvDataBaseManager.updateSingleChannelInternalProviderData(mCurrentChannel.getId(),
-                                ChannelInfo.KEY_SUBT_TRACK_INDEX, String.valueOf(index));
+                        //mCurrentChannel.setSubtitleTrackIndex(index);
+                        //mTvDataBaseManager.updateSingleChannelInternalProviderData(mCurrentChannel.getId(),
+                        //        ChannelInfo.KEY_SUBT_TRACK_INDEX, String.valueOf(index));
                         CustomerOps.getInstance(mContext).saveTvClosedCaptionIndex(mCurrentChannel, index);
                     }
                 }
@@ -2097,11 +2188,13 @@ public class DTVInputService extends DroidLogicTvInputService implements TvContr
                     case TvInputManager.VIDEO_UNAVAILABLE_REASON_WEAK_SIGNAL:
                     case TvInputManager.VIDEO_UNAVAILABLE_REASON_UNKNOWN:
                     default:
-                        mOverlayView.setImage(R.drawable.bg_no_signal);
-                        mOverlayView.setText(R.string.nosignal);
-                        mOverlayView.setTextVisibility(true);
-                        mOverlayView.setImageVisibility(true);
-                        mOverlayView.setTextVisibility(true);
+                        if (!Utils.isGtvEnabled(mContext)) {
+                            mOverlayView.setImage(R.drawable.bg_no_signal);
+                            mOverlayView.setText(R.string.nosignal);
+                            mOverlayView.setTextVisibility(true);
+                            mOverlayView.setImageVisibility(true);
+                            mOverlayView.setTextVisibility(true);
+                        }
                         enableSubtitleShow(false);
                         break;
                 }
@@ -2251,9 +2344,11 @@ public class DTVInputService extends DroidLogicTvInputService implements TvContr
                 String Id = generateAudioIdString(a);
                 String description = "";
                 Bundle bundle = new Bundle();
+                boolean isAd = false;
                 bundle.putBoolean(KEY_TVINPUTINFO_AUDIO_AD, false);
                 if (a != null && firstAdAudioIndex > 0 && a.id >= firstAdAudioIndex) {//find ad audio
                     description = "ad";
+                    isAd = true;
                     bundle.putBoolean(KEY_TVINPUTINFO_AUDIO_AD, true);
                 }
                 TvTrackInfo AudioTrack =
@@ -2261,6 +2356,7 @@ public class DTVInputService extends DroidLogicTvInputService implements TvContr
                         .setLanguage(a.mLang)
                         .setAudioChannelCount(2)
                         .setDescription(description)
+                        .setAudioDescription(isAd)
                         .setExtra(bundle)
                         .build();
                 tracks.add(AudioTrack);
@@ -2402,7 +2498,8 @@ public class DTVInputService extends DroidLogicTvInputService implements TvContr
                 iter = channelSubs.iterator();
                 while (iter.hasNext()) {
                     ChannelInfo.Subtitle s = iter.next();
-                    Log.e(TAG, "channelSub " + s.mType);
+                    Log.e(TAG, "channelSub " + s.mType + ", pid:" + s.mPid +
+                        ", id1:" + s.mId1 + ", id2:" + s.mId2 + ", lang:" + s.mLang);
                     if (s.mType == ChannelInfo.Subtitle.TYPE_SCTE27_SUB)
                         subtitles.add(s);
                 }
@@ -2412,7 +2509,8 @@ public class DTVInputService extends DroidLogicTvInputService implements TvContr
                 iter = programSubs.iterator();
                 while (iter.hasNext()) {
                     ChannelInfo.Subtitle s = iter.next();
-                    Log.e(TAG, "programSubs " + s.mType);
+                    Log.e(TAG, "programSubs " + s.mType + ", pid:" + s.mPid +
+                        ", id1:" + s.mId1 + ", id2:" + s.mId2 + ", lang:" + s.mLang);
                     if (s.mType == ChannelInfo.Subtitle.TYPE_SCTE27_SUB)
                         subtitles.add(s);
                 }
@@ -2681,8 +2779,8 @@ public class DTVInputService extends DroidLogicTvInputService implements TvContr
                 /*if valid*/
                 if (index >= 0 && index < mCurrentSubtitles.size())
                     return index;
-                else
-                    return -1;
+                else /* -2 user off*/
+                    return index;
             } else if (info.isDigitalChannel() && !info.isAtscChannel()) {
                 if (useSavedTrack) {
                     int index = info.getSubtitleTrackIndex();

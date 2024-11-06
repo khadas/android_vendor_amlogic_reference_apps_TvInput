@@ -34,12 +34,12 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.READ_SECURE_SETTINGS" />
+    <uses-permission android:name="android.permission.INTERACT_ACROSS_USERS" />
     <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
         tools:ignore="ScopedStorage" />
 
     <application
         android:name=".TvApplication"
-        android:icon="@drawable/ic_launcher"
         android:label="@string/app_name"
         android:defaultToDeviceProtectedStorage="true"
         android:usesCleartextTraffic="true"
@@ -144,6 +144,7 @@
         </service>
 
         <service android:exported="true"
+            android:singleUser="true"
             android:name=".services.TvScanService" >
             <intent-filter>
                 <action android:name="com.droidlogic.tvinput.services.TvScanService" />
@@ -178,6 +179,7 @@
         </service>
 
         <receiver android:exported="true"
+             android:singleUser="true"
              android:name=".services.TvScanServiceReceiver">
              <intent-filter>
                  <action android:name="android.intent.action.BOOT_COMPLETED"/>
@@ -193,6 +195,7 @@
 
         <activity android:exported="true"
             android:name=".settings.ChannelSearchActivity"
+            android:singleUser="true"
             android:stateNotNeeded="true"
             android:label="@string/app_name"
             android:theme="@style/Settings_style"

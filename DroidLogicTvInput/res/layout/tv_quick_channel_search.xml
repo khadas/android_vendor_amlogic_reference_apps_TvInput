@@ -1,0 +1,130 @@
+
+<androidx.constraintlayout.widget.ConstraintLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/progress_holder"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:animateLayoutChanges="true"
+    android:background="@drawable/background"
+    android:keepScreenOn="true">
+
+    <TextView
+        android:id="@+id/tv_tune_title"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginLeft="100dp"
+        android:layout_marginTop="100dp"
+        android:ellipsize="end"
+        android:fontFamily="@font/google_sans_regular"
+        android:maxLines="@integer/ut_scan_title_max_lines"
+        android:text="@string/str_quick_channel_scan_title"
+        android:textColor="@color/ut_scan_title_text"
+        android:textSize="@dimen/ut_scan_quick_title_text_size"
+        app:layout_constraintLeft_toLeftOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <TextView
+        android:id="@+id/tv_search_mode"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginLeft="16dp"
+        android:ellipsize="end"
+        android:fontFamily="@font/google_sans_text_regular"
+        android:maxLines="@integer/ut_scan_title_max_lines"
+        android:text="Antenna Search"
+        android:textColor="@color/ut_scan_title_text"
+        android:textSize="@dimen/ut_scan_search_mode_text_size"
+        app:layout_constraintLeft_toLeftOf="@+id/tv_tune_title"
+        app:layout_constraintTop_toBottomOf="@+id/tv_tune_title" />
+
+    <TextView
+        android:id="@+id/tv_search_process"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginEnd="116dp"
+        android:layout_marginTop="16dp"
+        android:ellipsize="end"
+        android:fontFamily="@font/google_sans_text_regular"
+        android:maxLines="@integer/ut_scan_title_max_lines"
+        android:textColor="@color/ut_scan_title_text"
+        android:textSize="@dimen/ut_scan_search_process_text_size"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toTopOf="@+id/tv_search_mode" />
+
+    <ProgressBar
+        android:id="@+id/tune_progress"
+        style="@android:style/Widget.ProgressBar.Horizontal"
+        android:layout_width="@dimen/ut_quick_scan_progress_width"
+        android:layout_height="@dimen/ut_quick_scan_progress_height"
+        android:layout_marginTop="4dp"
+        android:progressDrawable="@drawable/tv_scan_progress"
+        app:layout_constraintLeft_toLeftOf="@id/tv_search_mode"
+        app:layout_constraintEnd_toEndOf="@id/tv_search_process"
+        app:layout_constraintTop_toBottomOf="@+id/tv_search_mode" />
+
+    <TextView
+        android:id="@+id/tune_description"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:accessibilityLiveRegion="polite"
+        android:fontFamily="@font/google_sans_text_regular"
+        android:text="@string/ut_channel_scan_time"
+        android:textColor="@color/ut_scan_description_text"
+        android:textSize="@dimen/ut_scan_description_text_size"
+        app:layout_constraintLeft_toLeftOf="@id/tv_search_mode"
+        app:layout_constraintTop_toBottomOf="@+id/tune_progress" />
+
+    <LinearLayout
+        android:id="@+id/channel_holder"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/px_24.0"
+        android:animateLayoutChanges="true"
+        android:orientation="vertical"
+        android:visibility="gone"
+        app:layout_constraintLeft_toLeftOf="@id/tune_description"
+        app:layout_constraintTop_toBottomOf="@id/tune_description"
+        tools:visibility="visible">
+        <TextView
+            android:id="@+id/dtv_count"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:maxLines="1"
+            android:textColor="@color/ut_scan_description_text"
+            android:fontFamily="@font/google_sans_text_regular"
+            android:textSize="14sp"
+            tools:layout_editor_absoluteX="107dp"
+            tools:layout_editor_absoluteY="299dp"
+            tools:text="Searching (41%)" />
+
+        <TextView
+            android:id="@+id/atv_count"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:maxLines="1"
+            android:textColor="@color/ut_scan_description_text"
+            android:fontFamily="@font/google_sans_text_regular"
+            android:textSize="14sp"
+            android:layout_marginTop="@dimen/px_16.0"
+            tools:layout_editor_absoluteX="107dp"
+            tools:layout_editor_absoluteY="259dp"
+            tools:text="Searching (41%)" />
+
+    </LinearLayout>
+
+
+    <Button
+        android:id="@+id/bt_skip_scan"
+        android:layout_width="@dimen/px_248.0"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="64dp"
+        android:background="@drawable/button_android_tv"
+        android:text="Skip"
+        android:textAllCaps="false"
+        android:textColor="@color/button_color_android_tv"
+        app:layout_constraintEnd_toEndOf="@id/tune_progress"
+        app:layout_constraintBottom_toBottomOf="parent" />
+</androidx.constraintlayout.widget.ConstraintLayout>

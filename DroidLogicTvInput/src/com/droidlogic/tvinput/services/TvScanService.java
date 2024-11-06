@@ -17,8 +17,14 @@ import android.os.Message;
 import android.os.RemoteCallbackList;
 import android.os.RemoteException;
 import android.util.Log;
+import android.media.tv.TvContract;
 
+import com.droidlogic.app.tv.ChannelInfo;
+import com.droidlogic.app.tv.TvDataBaseManager;
 import com.droidlogic.tvinput.settings.OptionUiManagerT;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Created by yu.fang on 2018/6/13.
@@ -91,6 +97,39 @@ public class TvScanService extends Service {
 
         public void unregisterListener(IUpdateUiCallbackListener listener) throws RemoteException {
             mListenerList.unregister(listener);
+        }
+
+        public void syncChannelsToUser(String inputId, int userId) {
+            //sync channels from user0 to other valid user
+            if (userId <= 0) {
+                Log.i(TAG, "syncChannelsToUser: Invalid userId " + userId);
+                return;
+            }
+            TvDataBaseManager tvDataBaseManager = new TvDataBaseManager(getApplicationContext());
+            List<ChannelInfo> channelInfoList =
+                tvDataBaseManager.getChannelList(inputId, ChannelInfo.COMMON_PROJECTION, null, null);
+            if (channelInfoList.size() == 0) {
+                Log.d(TAG, "syncChannelsToUser: no channels to sync");
+                return;
+            }
+
+            ArrayList<ChannelInfo> atvChannelList = new ArrayList<>();
+            ArrayList<ChannelInfo> dtvChannelList = new ArrayList<>();
+            for (ChannelInfo c : channelInfoList) {
+                if (c.isAnalogChannel()) {
+                    atvChannelList.add(c);
+                } else {
+                    dtvChannelList.add(c);
+                }
+            }
+            if (atvChannelList.size() > 0) {
+                Log.i(TAG, "syncChannelsToUser: Copy " + atvChannelList.size() + " atv channels to user " + userId);
+                tvDataBaseManager.updateOrinsertChannelInList(null, atvChannelList, false, false, userId);
+            }
+            if (dtvChannelList.size() > 0) {
+                Log.i(TAG, "syncChannelsToUser: Copy " + dtvChannelList.size() + " dtv channels to user " + userId);
+                tvDataBaseManager.updateOrinsertChannelInList(null, dtvChannelList, true, false, userId);
+            }
         }
     };
 

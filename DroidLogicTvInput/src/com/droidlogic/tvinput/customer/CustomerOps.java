@@ -24,7 +24,10 @@ public class CustomerOps {
 
     private static final String DTV_CC_TRACK_INDEX = "dtv_cc_index";
     private static final String ATV_CC_TRACK_INDEX = "atv_cc_index";
+    private static final String AV_CC_TRACK_INDEX = "av_cc_index";
     public static final int INVALID_INDEX = 0xff;
+    public static final int OFF_INDEX = -2;
+    public static final int DEFAULT_INDEX = 0;
 
     private static CustomerOps mInstance;
     private Context mContext;
@@ -83,7 +86,7 @@ public class CustomerOps {
     }
 
     public void saveAvClosedCaptionIndex(int index) {
-        DataProviderManager.putIntValue(mContext, ATV_CC_TRACK_INDEX, index);
+        DataProviderManager.putIntValue(mContext, AV_CC_TRACK_INDEX, index);
     }
 
     public int getTvClosedCaptionIndex(ChannelInfo info) {
@@ -93,9 +96,9 @@ public class CustomerOps {
             return index;
         }
         if (info.isAtscChannel()) {
-            index = DataProviderManager.getIntValue(mContext, DTV_CC_TRACK_INDEX, -1);
+            index = DataProviderManager.getIntValue(mContext, DTV_CC_TRACK_INDEX, DEFAULT_INDEX);
         } else if (info.isNtscChannel()) {
-            index = DataProviderManager.getIntValue(mContext, ATV_CC_TRACK_INDEX, -1);
+            index = DataProviderManager.getIntValue(mContext, ATV_CC_TRACK_INDEX, DEFAULT_INDEX);
         } else {
             index = INVALID_INDEX;
         }
@@ -103,6 +106,6 @@ public class CustomerOps {
     }
 
     public int getAvClosedCaptionIndex() {
-        return DataProviderManager.getIntValue(mContext, ATV_CC_TRACK_INDEX, -1);
+        return DataProviderManager.getIntValue(mContext, AV_CC_TRACK_INDEX, DEFAULT_INDEX);
     }
 }

@@ -44,6 +44,7 @@ import android.widget.ProgressBar;
 import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
+import android.widget.ImageView;
 
 import com.droidlogic.app.FileListManager;
 import com.droidlogic.app.tv.PrebuiltChannelsManager;
@@ -84,10 +85,16 @@ public class ChannelSearchActivity extends Activity implements OnClickListener, 
     private TvControlManager.SourceInput mTvSourceInput;
     private TvDataBaseManager mTvDataBaseManager;
     private boolean isFinished = false;
+    private boolean isSkipped = false;
 
     private ProgressBar mProgressBar;
     private TextView mScanningMessage;
+    private TextView mScanningMode;
     private TextView tvScanInfo;
+    private TextView mTvScanProcess;
+    private TextView mTvDtvChannelCount;
+    private TextView mTvAtvChannelCount;
+    private Button mSkipScanBt;
     private View mChannelHolder;
     private volatile boolean mChannelListVisible;
     private Button mScanButton;
@@ -130,7 +137,7 @@ public class ChannelSearchActivity extends Activity implements OnClickListener, 
     private String[] mDtmbFrequencyName = null;
 
     private String mInputId;
-    private Intent in;
+    private Intent mIntent;
     private boolean isConnected = false;
 
     public static final int MANUAL_START = 0;
@@ -165,10 +172,14 @@ public class ChannelSearchActivity extends Activity implements OnClickListener, 
     //number search  key "numbersearch" true or false, "number" 1~135 or 2~69
     public static final String NUMBERSEARCH = DroidLogicTvUtils.TV_NUMBER_SEARCH_MODE;
     public static final String NUMBER = DroidLogicTvUtils.TV_NUMBER_SEARCH_NUMBER;
+    public static final String EXTRA_TV_QUICK_SEARCH_MODE = "extra_quick_channel_search";
+    public static final String EXTRA_QUICK_CHANNEL_SEARCH_MODE = "extra_antenna_type";
+    public static final String EXTRA_QUICK_CHANNEL_SEARCH_FROM = "extra_search_from";
     public static final boolean NUMBERSEARCHDEFAULT = false;
     public static final int NUMBERDEFAULT = -1;
     private ProgressDialog mProDia;
     private boolean isNumberSearchMode = false;
+    private boolean isQuickSearchMode = false;
     private String mNumber = null;
     private boolean hasFoundChannel = false;
     private boolean mNumberSearchDtv = true;
@@ -209,13 +220,13 @@ public class ChannelSearchActivity extends Activity implements OnClickListener, 
         }
         mHasPreferLanguageFeature = (ret == 1);
 
-        in = getIntent();
-        if (in != null) {
-            mTvScanManager = TvScanManager.getInstance(getApplicationContext(), in);
+        mIntent = getIntent();
+        if (mIntent != null) {
+            mTvScanManager = TvScanManager.getInstance(getApplicationContext(), mIntent);
             mTvScanManager.setMessageListener(this);
 
-            if (in.getBooleanExtra(NUMBERSEARCH, NUMBERSEARCHDEFAULT)) {
-                mNumber = in.getStringExtra(NUMBER);
+            if (mIntent.getBooleanExtra(NUMBERSEARCH, NUMBERSEARCHDEFAULT)) {
+                mNumber = mIntent.getStringExtra(NUMBER);
                 if (null == mNumber) {
                     finish();
                     return;
@@ -237,21 +248,24 @@ public class ChannelSearchActivity extends Activity implements OnClickListener, 
                     }
                 }
                 setContentView(R.layout.tv_number_channel_scan);
+            } else if (mIntent.getBooleanExtra(EXTRA_TV_QUICK_SEARCH_MODE, false)) {
+                setContentView(R.layout.tv_quick_channel_search);
+                isQuickSearchMode = true;
             } else {
                 setContentView(R.layout.tv_channel_scan);
             }
 
-            isTvTestDTMBSearchMode = in.getBooleanExtra(KEY_TVTEST_START_DTMB_SEARCH, false);
-            mInputId = in.getStringExtra(TvInputInfo.EXTRA_INPUT_ID);
+            isTvTestDTMBSearchMode = mIntent.getBooleanExtra(KEY_TVTEST_START_DTMB_SEARCH, false);
+            mInputId = mIntent.getStringExtra(TvInputInfo.EXTRA_INPUT_ID);
             DroidLogicTvUtils.saveInputId(this, mInputId);
-            int deviceId = in.getIntExtra(DroidLogicTvUtils.EXTRA_CHANNEL_DEVICE_ID, -1);
+            int deviceId = mIntent.getIntExtra(DroidLogicTvUtils.EXTRA_CHANNEL_DEVICE_ID, -1);
             if (deviceId == -1)//for TIF compatible
                 deviceId = DroidLogicTvUtils.getHardwareDeviceId(mInputId);
             mTvSource = DroidLogicTvUtils.parseTvSourceTypeFromDeviceId(deviceId);
             mTvSourceInput = DroidLogicTvUtils.parseTvSourceInputFromDeviceId(deviceId);
             mVirtualTvSource = mTvSource;
             if (mTvSource == TvControlManager.SourceInput_Type.SOURCE_TYPE_ADTV) {
-                long channelId = in.getLongExtra(DroidLogicTvUtils.EXTRA_CHANNEL_NUMBER, -1);
+                long channelId = mIntent.getLongExtra(DroidLogicTvUtils.EXTRA_CHANNEL_NUMBER, -1);
                 ChannelInfo currentChannel = mTvDataBaseManager.getChannelInfo(TvContract.buildChannelUri(channelId));
                 if (currentChannel != null) {
                     mTvSource = DroidLogicTvUtils.parseTvSourceTypeFromSigType(DroidLogicTvUtils.getSigType(currentChannel));
@@ -280,11 +294,34 @@ public class ChannelSearchActivity extends Activity implements OnClickListener, 
 
         mProgressBar = (ProgressBar) findViewById(R.id.tune_progress);
         mScanningMessage = (TextView) findViewById(R.id.tune_description);
-        tvScanInfo = findViewById(R.id.tv_scan_info);
         ViewGroup progressHolder = (ViewGroup) findViewById(R.id.progress_holder);
         if (isTvTestDTMBSearchMode)
             progressHolder.setVisibility(View.INVISIBLE);
         mChannelHolder = findViewById(R.id.channel_holder);
+        if (isQuickSearchMode) {
+            mTvScanProcess = findViewById(R.id.tv_search_process);
+            mScanningMode = findViewById(R.id.tv_search_mode);
+            mTvDtvChannelCount = findViewById(R.id.dtv_count);
+            mTvAtvChannelCount = findViewById(R.id.atv_count);
+            mSkipScanBt = findViewById(R.id.bt_skip_scan);
+            mSkipScanBt.setOnClickListener(this);
+            mSkipScanBt.requestFocus();
+            DroidLogicTvUtils.setCountry(this, "US");//TODO: currently the new activities of tis and livetv only support atsc
+            String antenna_type = mIntent.getStringExtra(EXTRA_QUICK_CHANNEL_SEARCH_MODE);
+            if (TextUtils.equals(antenna_type, "antenna")) {
+                DroidLogicTvUtils.setSearchType(this, TvScanConfig.TV_SEARCH_TYPE.get(TvScanConfig.TV_SEARCH_TYPE_ATSC_T_INDEX));
+                DroidLogicTvUtils.setDtvType(this, TvContract.Channels.TYPE_ATSC_T);
+                mScanningMode.setText(R.string.str_quick_antenna_scan);
+            } else if (TextUtils.equals(antenna_type, "cable")) {
+                DroidLogicTvUtils.setSearchType(this, TvScanConfig.TV_SEARCH_TYPE.get(TvScanConfig.TV_SEARCH_TYPE_ATSC_C_AUTO_INDEX));
+                DroidLogicTvUtils.setDtvType(this, TvContract.Channels.TYPE_ATSC_C);
+                DroidLogicTvUtils.setAtsccListMode(ChannelSearchActivity.this, DroidLogicTvUtils.TV_ATSC_MODE_AUTO);
+                mScanningMode.setText(R.string.str_quick_cable_scan);
+            }
+            sendMessage(AUTO_START, 0, null);
+            return;
+        }
+        tvScanInfo = findViewById(R.id.tv_scan_info);
         mSearchOptionText = findViewById(R.id.search_option);
         mAllInputLayout = findViewById(R.id.channel_input_type_container);
         mFromInputLayout = findViewById(R.id.channel_input_from_container);
@@ -1265,13 +1302,17 @@ public class ChannelSearchActivity extends Activity implements OnClickListener, 
                     Log.d(TAG, "=====PROCESS");
                     if (!isNumberSearchMode) {
                         mProgressBar.setProgress(msg.what);
+                        Log.i(TAG,"PROCESS " + msg.what);
+                        if (isQuickSearchMode) {
+                            mTvScanProcess.setText(msg.what + "%");
+                        }
                     } else {
                         mProDia.setProgress(msg.what);
                     }
                     break;
                 case CHANNEL:
                     Log.d(TAG, "=====CHANNEL");
-                    if (!isNumberSearchMode && (isAutoStarted || isManualStarted)) {
+                    if (!isNumberSearchMode && (isAutoStarted || isManualStarted || isQuickSearchMode)) {
                         if (msg.obj instanceof EventParams) {
                             EventParams eventParams = (EventParams) msg.obj;
                             if (eventParams == null) {
@@ -1281,12 +1322,29 @@ public class ChannelSearchActivity extends Activity implements OnClickListener, 
                             if (mChannelHolder.getVisibility() == View.GONE) {
                                 mChannelHolder.setVisibility(View.VISIBLE);
                             }
-                            StringBuilder sbInfo = new StringBuilder();
-                            for (HashMap<String, Object> infoMap : stringInfo) {
-                                sbInfo.append(infoMap.get(STRING_NAME))
-                                        .append(infoMap.get(STRING_STATUS)).append("\t");
+                            if (isQuickSearchMode) {
+                                int atvCount = 0;
+                                int dtvCount = 0;
+                                int radioCount = 0;
+                                for (Object key : hasFoundInfo.keySet()) {
+                                    if (DroidLogicTvUtils.ATVNUMBER.equals((String)key)) {
+                                        atvCount = (int)hasFoundInfo.get(key);
+                                    } else if (DroidLogicTvUtils.DTVNUMBER.equals((String)key)) {
+                                        dtvCount = (int)hasFoundInfo.get(key);
+                                    } else if (DroidLogicTvUtils.RADIONUMBER.equals((String)key)) {
+                                        radioCount = (int)hasFoundInfo.get(key);
+                                    }
+                                }
+                                mTvAtvChannelCount.setText(getResources().getString(R.string.analog_channels) + ": " + atvCount);
+                                mTvDtvChannelCount.setText(getResources().getString(R.string.digital_channels) + ": " + (dtvCount + radioCount));
+                            } else {
+                                StringBuilder sbInfo = new StringBuilder();
+                                for (HashMap<String, Object> infoMap : stringInfo) {
+                                    sbInfo.append(infoMap.get(STRING_NAME))
+                                            .append(infoMap.get(STRING_STATUS)).append("\t");
+                                }
+                                tvScanInfo.setText(sbInfo.toString());
                             }
-                            tvScanInfo.setText(sbInfo.toString());
                         }
                     }
                     if (mATvAutoScanMode == TvScanConfig.TV_ATV_AUTO_ALL_BAND
@@ -1369,9 +1427,6 @@ public class ChannelSearchActivity extends Activity implements OnClickListener, 
                     if (mScanningMessage != null) {
                         mScanningMessage.setText(getString(R.string.tv_search_channel_saving));
                     }
-                    if (mProgressBar != null) {
-                        mProgressBar.setIndeterminate(true);
-                    }
                     //wait EXIT_SCAN from tvstoremanager
                     removeShowActivityTimer();
                     break;
@@ -1386,7 +1441,7 @@ public class ChannelSearchActivity extends Activity implements OnClickListener, 
     private int mAutoSearchType = -1;
 
     private void initparametres(int type) {
-        int flag = DroidLogicTvUtils.getAtvDtvModeFlag(this);
+        int flag = isQuickSearchMode ? DroidLogicTvUtils.TV_SEARCH_ATV_DTV : DroidLogicTvUtils.getAtvDtvModeFlag(this);
         switch (flag) {
             case DroidLogicTvUtils.TV_SEARCH_ATV:
                 mTvScanManager.setSearchSys(false, true);
@@ -1415,7 +1470,9 @@ public class ChannelSearchActivity extends Activity implements OnClickListener, 
             //mTvScanManager.setSearchSys(mNumberSearchDtv, mNumberSearchAtv);
             setNumberSearchNeed(1);
         }
-        setFrequency();
+        if (!isQuickSearchMode) {
+            setFrequency();
+        }
         setSelectCountry(DroidLogicTvUtils.getCountry(this));
         /*if (!isNumberSearchMode && mChannelHolder.getVisibility() == View.VISIBLE) {
             mChannelHolder.setVisibility(View.GONE);
@@ -1642,6 +1699,14 @@ public class ChannelSearchActivity extends Activity implements OnClickListener, 
                 mDtmbFrequency.setText(mDtmbDisplayNameWithExtra.size() > 0 ? mDtmbDisplayNameWithExtra.get(currentDtmbPhysicalNumber2) : "------");
                 DroidLogicTvUtils.setCurrentDtmbPhysicalNumber(this, currentDtmbPhysicalNumber2);
                 break;
+            case R.id.bt_skip_scan:
+                Log.d(TAG, "==== focus = bt_skip_scan");
+                isSkipped = true;
+                if (isSearching()) {
+                    stopScan();
+                }
+                finish();
+                break;
             default:
                 break;
         }
@@ -1708,6 +1773,10 @@ public class ChannelSearchActivity extends Activity implements OnClickListener, 
                 ChannelSearchActivity.this.sendBroadcast(intent);
                 mHomePressed = false;
             } else {
+                if (isQuickSearchMode && !TextUtils.isEmpty(mTvScanProcess.getText())) {
+                    intent.putExtra("search_complete", mTvScanProcess.getText().toString().contains("100"));
+                }
+                intent.putExtra("search_skipped", isSkipped);
                 setResult(RESULT_OK, intent);
             }
         } else {
@@ -1716,6 +1785,10 @@ public class ChannelSearchActivity extends Activity implements OnClickListener, 
                 Intent it = new Intent();
                 it.putExtra("service_number", 0);
                 it.putExtra("service_type", mAutoSearchType);
+                if (isQuickSearchMode && !TextUtils.isEmpty(mTvScanProcess.getText())) {
+                    it.putExtra("search_complete", mTvScanProcess.getText().toString().contains("100"));
+                }
+                it.putExtra("search_skipped", isSkipped);
                 setResult(RESULT_CANCELED, it);
             }
         }

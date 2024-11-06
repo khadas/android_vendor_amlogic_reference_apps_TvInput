@@ -23,14 +23,17 @@
     <dimen name="ut_scan_icon_margin_right_channel">80dp</dimen>
 
     <dimen name="ut_scan_title_text_size">23sp</dimen>
+    <dimen name="ut_scan_quick_title_text_size">32sp</dimen>
     <dimen name="ut_scan_title_margin_top">178dp</dimen>
 
     <dimen name="ut_scan_progress_width">432dp</dimen>
+    <dimen name="ut_quick_scan_progress_width">728dp</dimen>
     <dimen name="ut_scan_progress_height">4dp</dimen>
+    <dimen name="ut_quick_scan_progress_height">4dp</dimen>
     <dimen name="ut_scan_progress_margin_top">16dp</dimen>
 
     <dimen name="ut_scan_description_margin_top">@dimen/px_30.0</dimen>
-    <dimen name="ut_scan_description_text_size">14sp</dimen>
+    <dimen name="ut_scan_description_text_size">12sp</dimen>
 
     <dimen name="ut_scan_button_height">40dp</dimen>
     <dimen name="ut_scan_button_margin_top">18dp</dimen>
@@ -45,6 +48,9 @@
     <dimen name="ut_scan_channel_num_width">48dp</dimen>
     <dimen name="ut_scan_channel_name_width">96dp</dimen>
     <dimen name="ut_scan_channel_edit_text_width">80dp</dimen>
+
+    <dimen name="ut_scan_search_mode_text_size">20sp</dimen>
+    <dimen name="ut_scan_search_process_text_size">16sp</dimen>
 
     <!-- add new define -->
     <item name="setup_guidedactions_width_weight" format="float" type="string">0.71428571428</item>

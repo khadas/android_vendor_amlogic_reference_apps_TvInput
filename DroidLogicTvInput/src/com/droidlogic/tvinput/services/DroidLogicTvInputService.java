@@ -38,6 +38,9 @@ import android.content.pm.PackageManager.NameNotFoundException;
 import android.content.pm.ResolveInfo;
 import android.content.pm.ServiceInfo;
 import android.database.ContentObserver;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.drawable.Icon;
 import android.media.tv.TvInputHardwareInfo;
 import android.media.tv.TvInputInfo;
 import android.media.tv.TvInputManager;
@@ -73,6 +76,8 @@ import android.media.MediaCodec;
 import android.media.AudioManager;
 import android.text.TextUtils;
 import android.os.UserHandle;
+import com.droidlogic.tvinput.Utils;
+import com.droidlogic.tvinput.R;
 import java.util.Map;
 
 public abstract class DroidLogicTvInputService extends TvInputService implements
@@ -103,6 +108,15 @@ public abstract class DroidLogicTvInputService extends TvInputService implements
 
     private static int mSelectPort = -1;
     private static String ACCESSIBILITY_CAPTIONING_PRESET = "accessibility_captioning_preset";
+    public static final String TV_INPUT_HDMI_EDID_VERSION = "tv_input_hdmi_edid_version";
+    public static final String HDMI_EDID_VERSION_1_4 = "edid_1_4";
+    public static final String HDMI_EDID_VERSION_2_0 = "edid_2_0";
+    public static final String HDMI_EDID_VERSION_AUTO = "edid_auto";
+    public static final String HDMI_EDID_VERSION_2_1 = "edid_2_1";
+    static final String TV_INPUT_SEPARATOR = ":";
+    static final String TV_INPUT_KEY_VALUE_SEPARATOR = ",";
+    public static final String TV_LAST_USED_INPUT_ID = "tv_last_used_input_id";
+    public static final String NON_EXTERNAL_INPUT = "";
     protected Surface mSurface;
     protected boolean isPlayingATVInDTVMode = false;
     protected int ACTION_FAILED = -1;
@@ -129,6 +143,33 @@ public abstract class DroidLogicTvInputService extends TvInputService implements
     private Handler mHandler = new Handler();
     private boolean isTunerFramework;
 
+    public enum HdmiEdidVersion {
+        HDMI_EDID_VER_14(HDMI_EDID_VERSION_1_4, 0),
+        HDMI_EDID_VER_20(HDMI_EDID_VERSION_2_0, 1),
+        HDMI_EDID_VER_AUTO(HDMI_EDID_VERSION_AUTO, 2),
+        HDMI_EDID_VER_21(HDMI_EDID_VERSION_2_1, 3);
+        private String key;
+        private int val;
+
+        HdmiEdidVersion(String key, int val) {
+            this.key = key;
+            this.val = val;
+        }
+
+        public int toInt() {
+            return this.val;
+        }
+
+        public static HdmiEdidVersion fromEdidVersion(String edidVersion) {
+            for (HdmiEdidVersion version : HdmiEdidVersion.values()) {
+                if (version.key.equals(edidVersion)) {
+                    return version;
+                }
+            }
+            return null;
+        }
+    }
+
     private HardwareCallback mHardwareCallback = new HardwareCallback(){
         @Override
         public void onReleased() {
@@ -143,36 +184,38 @@ public abstract class DroidLogicTvInputService extends TvInputService implements
             if (DEBUG)
                 Log.d(TAG, "onStreamConfigChanged");
 
-            if (configs != null && configs.length == 1 && configs[0].getStreamId() == 5 /* STREAM_ID_UNAVAILABLE = 5 */) {
-                Log.d(TAG, "onStreamConfigChanged configs = " + configs[0].toString() + "is not available");
-                mConfigs = new TvStreamConfig[0]; //Restore to default
-            } else {
-                mConfigs = configs;
-            }
-
-            if (DEBUG && mConfigs != null)
-                Log.d(TAG, "mConfigs.length:"+mConfigs.length);
-            else
-                Log.d(TAG, "mConfigs = null");
-
-            if (mHardware != null && mConfigs != null) {
-                if (mConfigs.length == 0) {
-                    mHardware.setSurface(null, null);
-                    /*SystemControlManager mSystemControlManager = new SystemControlManager(mContext);
-                    mSystemControlManager.SetCurrentSourceInputInfo(SystemControlManager.SourceInput.values()[mDeviceId]);
-                    if (mSession != null) {
-                        Log.d(TAG, " Plug out & Input is not conneted,show overlay infomations");
-                        mSession.notifyVideoUnavailable(TvInputManager.VIDEO_UNAVAILABLE_REASON_WEAK_SIGNAL);
-                    }*/
-                } else if (mSurface != null) {
-                    Log.d(TAG, "open source");
-                    //createDecoder();
-                    //decoderRelease();
-                    mHardware.setSurface(mSurface, (isDtvSource() || mIsPip) ? mConfigs[0]: mConfigs[1]);
+            synchronized (this) {
+                if (configs != null && configs.length == 1 && configs[0].getStreamId() == 5 /* STREAM_ID_UNAVAILABLE = 5 */) {
+                    Log.d(TAG, "onStreamConfigChanged configs = " + configs[0].toString() + "is not available");
+                    mConfigs = new TvStreamConfig[0]; //Restore to default
+                } else {
+                    mConfigs = configs;
                 }
-            } else {
-                if (DEBUG)
-                    Log.d(TAG, "Hardware or config is not prepared ,discard processing it");
+
+                if (DEBUG && mConfigs != null)
+                    Log.d(TAG, "mConfigs.length:"+mConfigs.length);
+                else
+                    Log.d(TAG, "mConfigs = null");
+
+                if (mHardware != null && mConfigs != null) {
+                    if (mConfigs.length == 0) {
+                        mHardware.setSurface(null, null);
+                        /*SystemControlManager mSystemControlManager = new SystemControlManager(mContext);
+                        mSystemControlManager.SetCurrentSourceInputInfo(SystemControlManager.SourceInput.values()[mDeviceId]);
+                        if (mSession != null) {
+                            Log.d(TAG, " Plug out & Input is not connected,show overlay infomations");
+                            mSession.notifyVideoUnavailable(TvInputManager.VIDEO_UNAVAILABLE_REASON_WEAK_SIGNAL);
+                        }*/
+                    } else if (mSurface != null) {
+                        Log.d(TAG, "open source");
+                        //createDecoder();
+                        //decoderRelease();
+                        mHardware.setSurface(mSurface, (isDtvSource() || mIsPip) ? mConfigs[0]: mConfigs[1]);
+                    }
+                } else {
+                    if (DEBUG)
+                        Log.d(TAG, "Hardware or config is not prepared ,discard processing it");
+                }
             }
         }
     };
@@ -240,6 +283,9 @@ public abstract class DroidLogicTvInputService extends TvInputService implements
     }
 
     protected void acquireHardware(TvInputInfo info){
+        if (mHardware != null)
+            return;
+
         CallbackExecutor executor = new CallbackExecutor();
         mDeviceId = getHardwareDeviceId(info.getId());
         mCurrentInputId = info.getId();
@@ -251,6 +297,8 @@ public abstract class DroidLogicTvInputService extends TvInputService implements
     protected void releaseHardware(){
         Log.d(TAG, "releaseHardware , mHardware: " + mHardware);
         if (mHardware != null && mDeviceId != -1) {
+            mTvInputManager.releaseTvInputHardware(mDeviceId, mHardware);
+            mHardware = null;
             mConfigs = null;
             mHardware = null;
         }
@@ -359,10 +407,10 @@ public abstract class DroidLogicTvInputService extends TvInputService implements
             label = ChannelInfo.LABEL_DTV;
             break;
         case DroidLogicTvUtils.DEVICE_ID_AV1:
-            label = ChannelInfo.LABEL_AV1;
+            label = ChannelInfo.LABEL_COMPOSITE;
             break;
         case DroidLogicTvUtils.DEVICE_ID_AV2:
-            label = ChannelInfo.LABEL_AV2;
+            label = ChannelInfo.LABEL_COMPOSITE;
             break;
         case DroidLogicTvUtils.DEVICE_ID_HDMI1:
             label = ChannelInfo.LABEL_HDMI1;
@@ -378,6 +426,13 @@ public abstract class DroidLogicTvInputService extends TvInputService implements
             break;
         case DroidLogicTvUtils.DEVICE_ID_SPDIF:
             label = ChannelInfo.LABEL_SPDIF;
+            break;
+        case DroidLogicTvUtils.DEVICE_ID_ADTV:
+            if (Utils.isGtvEnabled(this)) {
+                label = ChannelInfo.LABEL_ADTV_PANEL_TV;
+            } else {
+                label = ChannelInfo.LABEL_ADTV;
+            }
             break;
         case DroidLogicTvUtils.DEVICE_ID_AUX:
             label = ChannelInfo.LABEL_AUX;
@@ -498,6 +553,9 @@ public abstract class DroidLogicTvInputService extends TvInputService implements
                     bundle.putString(DroidLogicTvUtils.SIG_INFO_ARGS, strings[4]
                             + "_" + signal_info.reserved + "HZ");
                     mSession.setParameters("audio=hdmi");
+                    if (Utils.isGtvEnabled(mContext) && isHdmiDeviceId(mDeviceId)) {
+                        mSession.updatePassthroughInputSignalInfo(strings[4], signal_info.reserved);
+                    }
                 }
                 if (mTvControlManager.IsAllmInfo()) {
                     Toast.makeText(DroidLogicTvInputService.this, DroidLogicTvUtils.ALLM_INFO_DISPLAY, Toast.LENGTH_SHORT).show();
@@ -772,6 +830,7 @@ public abstract class DroidLogicTvInputService extends TvInputService implements
                 mSurface = null;
                 stopTvPlay(session.mId, true);
                 setAudioDelay(false);
+                releaseHardware();
             }
             Log.d(TAG, "surface is null finish, return SwitchSourceTime = " + getUptimeSeconds());
             return;
@@ -794,20 +853,23 @@ public abstract class DroidLogicTvInputService extends TvInputService implements
             setCurrentSessionById(session.mId);
             mSurface = surface;
         }
-        if (mHardware != null && mSurface != null && mConfigs.length > 0 && mSurface.isValid()) {
-            //createDecoder();
-            //decoderRelease();
-            if (mDeviceId == DroidLogicTvUtils.DEVICE_ID_AV1 || mDeviceId == DroidLogicTvUtils.DEVICE_ID_AV2) {
-                mAudioManager.setParameters("hal_param_Audio_Patch=LINEIN " + (mIsPip ? "OFF" : "ON"));
-            } else if (mDeviceId >= DroidLogicTvUtils.DEVICE_ID_HDMI1 || mDeviceId == DroidLogicTvUtils.DEVICE_ID_HDMI4){
-                mAudioManager.setParameters("hal_param_Audio_Patch=HDMIIN " + (mIsPip ? "OFF" : "ON"));
+        synchronized (this) {
+            acquireHardware(mTvInputManager.getTvInputInfo(mCurrentInputId));
+            if (mHardware != null && mSurface != null && mConfigs != null && mConfigs.length > 0 && mSurface.isValid()) {
+                //createDecoder();
+                //decoderRelease();
+                if (mDeviceId == DroidLogicTvUtils.DEVICE_ID_AV1 || mDeviceId == DroidLogicTvUtils.DEVICE_ID_AV2) {
+                    mAudioManager.setParameters("hal_param_Audio_Patch=LINEIN " + (mIsPip ? "OFF" : "ON"));
+                } else if (mDeviceId >= DroidLogicTvUtils.DEVICE_ID_HDMI1 || mDeviceId == DroidLogicTvUtils.DEVICE_ID_HDMI4){
+                    mAudioManager.setParameters("hal_param_Audio_Patch=HDMIIN " + (mIsPip ? "OFF" : "ON"));
+                }
+                if (isPlayingATVInDTVMode) {
+                    mHardware.setSurface(mSurface,mConfigs[1]);
+                } else {
+                    mHardware.setSurface(mSurface, (isDtvSource() || mIsPip) ? mConfigs[0] : mConfigs[1]);
+                }
+                //completeTvViewFastSwitch();
             }
-            if (isPlayingATVInDTVMode) {
-                mHardware.setSurface(mSurface,mConfigs[1]);
-            } else {
-                mHardware.setSurface(mSurface, (isDtvSource() || mIsPip) ? mConfigs[0] : mConfigs[1]);
-            }
-            //completeTvViewFastSwitch();
         }
 
         if (mPendingTune.hasPendingEventToProcess(session.mId)) {
@@ -883,6 +945,9 @@ public abstract class DroidLogicTvInputService extends TvInputService implements
             tvPlayStopped(sessionId);
             mTvControlManager.request("setTestPattern","{\"blue\":0}");//exit tv source, need test pattern is black
         }
+        if (mCurrentInputId != null && TextUtils.equals(mCurrentInputId, getCurrentInput(mContext))) {
+            exitInput(mContext);
+        }
         return ACTION_SUCCESS;
     }
     public void setCurrentSessionById(int sessionId){}
@@ -900,11 +965,14 @@ public abstract class DroidLogicTvInputService extends TvInputService implements
 
         TvInputInfo info = null;
         ResolveInfo rInfo = getResolveInfo(getDeviceClassName());
-        info = new TvInputInfo.Builder(getApplicationContext(),
+        TvInputInfo.Builder build = new TvInputInfo.Builder(getApplicationContext(),
                 new ComponentName(DroidLogicTvUtils.TV_DROIDLOGIC_PACKAGE, getDeviceClassName()))
                 .setTvInputHardwareInfo(hardwareInfo)
-                .setLabel(getTvInputInfoLabel(hardwareInfo.getDeviceId()))
-                .build();
+                .setLabel(getTvInputInfoLabel(hardwareInfo.getDeviceId()));
+        if (hardwareInfo.getDeviceId() == DroidLogicTvUtils.DEVICE_ID_AV1 || hardwareInfo.getDeviceId() == DroidLogicTvUtils.DEVICE_ID_AV2) {
+            build.setIcon(getIconFromResource(this, R.drawable.settings_input_component));
+        }
+        info = build.build();
 
         updateInfoListIfNeededLocked(hardwareInfo, info, false);
         acquireHardware(info);
@@ -1130,6 +1198,9 @@ public abstract class DroidLogicTvInputService extends TvInputService implements
 
     private static final String INPUT_ID_ADTV = "com.droidlogic.tvinput/.services.ADTVInputService/HW16";
     private void initTvPlaySetting() {
+        if (!TextUtils.isEmpty(getCurrentInput(getApplicationContext())) && isDeviceBooting()) {
+            exitInput(getApplicationContext());
+        }
         //tv_current_device_id
         if (DataProviderManager.getIntValue(this, DroidLogicTvUtils.TV_CURRENT_DEVICE_ID, -1) == -1) {
             DataProviderManager.putIntValue(this, DroidLogicTvUtils.TV_CURRENT_DEVICE_ID,
@@ -1253,4 +1324,72 @@ public abstract class DroidLogicTvInputService extends TvInputService implements
         return mDeviceId == DroidLogicTvUtils.DEVICE_ID_ADTV && DroidLogicTvUtils.isDTV(mContext);
     }
 
+    private Icon getIconFromResource(Context context, int resourceId) {
+        Bitmap bitmap = BitmapFactory.decodeResource(context.getResources(), resourceId);
+        return Icon.createWithBitmap(bitmap);
+    }
+
+
+    public class HDMIEDIDVersionSettingsObserver extends ContentObserver {
+
+        public HDMIEDIDVersionSettingsObserver(Handler handler) {
+            super(handler);
+        }
+
+        @Override
+        public void onChange(boolean selfChange, Uri uri) {
+            super.onChange(selfChange, uri);
+            if (Utils.isGtvEnabled(mContext)) {
+                updateEDIDVersion();
+            }
+        }
+    }
+
+    protected void updateEDIDVersion() {
+        String edidVersionsString = Settings.Secure.getString(getApplicationContext().getContentResolver(), TV_INPUT_HDMI_EDID_VERSION);
+        Map<String, String> map = new HashMap<>();
+        if (TextUtils.isEmpty(edidVersionsString)) {
+            return;
+        }
+        String[] pairs = edidVersionsString.split(TV_INPUT_SEPARATOR);
+        for (String pairString : pairs) {
+            String[] pair = pairString.split(TV_INPUT_KEY_VALUE_SEPARATOR);
+            map.put(Uri.decode(pair[0]), Uri.decode(pair[1]));
+        }
+        TvControlManager.HdmiPortID[] allPort = {TvControlManager.HdmiPortID.HDMI_PORT_1, TvControlManager.HdmiPortID.HDMI_PORT_2,
+                                                 TvControlManager.HdmiPortID.HDMI_PORT_3, TvControlManager.HdmiPortID.HDMI_PORT_4};
+        for (Map.Entry<String, String> entry : map.entrySet()) {
+            String inputId = entry.getKey();
+            String edidVersion = entry.getValue();
+            int hdmiDevice = DroidLogicTvUtils.getDeviceIdFromInputId(inputId);
+            HdmiEdidVersion hdmiEdidVersion = HdmiEdidVersion.fromEdidVersion(edidVersion);
+            if (hdmiEdidVersion != null && mTvControlManager.GetHdmiEdidVersion(allPort[hdmiDevice - 5]) != hdmiEdidVersion.toInt()) {
+                mTvControlManager.SetHdmiEdidVersion(allPort[hdmiDevice - 5], TvControlManager.HdmiEdidVer.valueOfVal(hdmiEdidVersion.toInt()));
+                mTvControlManager.SaveHdmiEdidVersion(allPort[hdmiDevice - 5], TvControlManager.HdmiEdidVer.valueOfVal(hdmiEdidVersion.toInt()));
+            }
+        }
+    }
+
+    private static String getCurrentInput(Context context) {
+        if (context == null) {
+            return NON_EXTERNAL_INPUT;
+        }
+        String savedInputId = Settings.Secure.getString(
+                context.getContentResolver(), TV_LAST_USED_INPUT_ID);
+        return savedInputId == null ? NON_EXTERNAL_INPUT : savedInputId;
+    }
+
+    private static void exitInput(Context context) {
+        if (context == null) {
+            return;
+        }
+        Log.i(TAG, "exitInput, set current input to null");
+        Settings.Secure.putString(context.getContentResolver(), TV_LAST_USED_INPUT_ID, NON_EXTERNAL_INPUT);
+    }
+
+    private boolean isDeviceBooting() {
+        String bootCompleted = android.os.SystemProperties.get("sys.boot_completed", "0");
+        Log.i(TAG, "isDeviceBooting, bootCompleted : " + bootCompleted);
+        return "0".equals(bootCompleted);
+    }
 }

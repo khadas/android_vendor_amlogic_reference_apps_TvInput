@@ -253,6 +253,9 @@
     <string name="strength">strength</string>
     <string name="tv_channel">TV Channel</string>
     <string name="radio_channel">radio channel</string>
+    <string name="analog_channels">Analog Channels</string>
+    <string name="digital_channels">Digital Channels</string>
+    <string name="radio_channels">Radio Channels</string>
     <string name="khz">KHz</string>
     <string name="mhz">MHz</string>
     <string name="db">dB</string>
@@ -276,4 +279,14 @@
     <string name="tv_preferred_language">Language Settings</string>
     <string name="tv_subtitle_preferred">Subtitle</string>
     <string name="tv_audio_preferred">Audio</string>
+
+    <!-- quick search channel-->
+    <string name="str_quick_channel_scan_title">Tuner channels installation</string>
+    <string name="str_quick_antenna_scan">Antenna Scan</string>
+    <string name="str_quick_cable_scan">Cable Scan</string>
+<!--    <string name="des_search_result_fmt">Install <xliff:g id="mode">%1$s</xliff:g> channels</string>-->
+<!--    <string name="str_next">Next</string>-->
+<!--    <string name="str_exit">Exit</string>-->
+<!--    <string name="str_watch">Watch</string>-->
+<!--    <string name="str_retry">Re-try</string>-->
 </resources>

@@ -15,11 +15,16 @@ import android.net.Uri;
 import android.text.TextUtils;
 import android.util.Log;
 import android.content.Context;
+import android.content.pm.PackageManager;
 import android.preference.PreferenceManager;
 
 public class Utils {
     private static final boolean DEBUG = true;
     private static final String PREF_KEY_LAST_WATCHED_CHANNEL_URI = "last_watched_channel_uri";
+    private static final String AMATI_FEATURE = "com.google.android.feature.AMATI_EXPERIENCE";
+    private static final String DEFAULT_VALUE_OF_VIDEO_HEIGHT = "NA";
+    private static final int VALUE_INVALID_VIDEO_HEIGHT = 240;
+    private static Boolean mEnabled = null;
 
     public static void logd(String tag, String msg) {
         if (DEBUG)
@@ -44,4 +49,16 @@ public class Utils {
                 .getString(PREF_KEY_LAST_WATCHED_CHANNEL_URI, null);
     }
 
+    public static boolean isGtvEnabled(Context context) {
+        if (mEnabled == null) {
+            PackageManager pm = context.getPackageManager();
+            mEnabled = pm.hasSystemFeature(AMATI_FEATURE);
+        }
+        return mEnabled;
+    }
+
+    public static boolean isVideoHeightInValid(String videoHeight) {
+        return TextUtils.isEmpty(videoHeight) || (DEFAULT_VALUE_OF_VIDEO_HEIGHT.equals(videoHeight)
+                || Integer.parseInt(videoHeight) < VALUE_INVALID_VIDEO_HEIGHT) /* Black Frame */;
+    }
 }

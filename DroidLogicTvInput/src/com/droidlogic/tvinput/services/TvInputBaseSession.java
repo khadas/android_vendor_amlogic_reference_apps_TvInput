@@ -22,6 +22,7 @@ import android.media.tv.TvContentRating;
 import android.media.tv.TvInputManager;
 import android.media.tv.TvInputService;
 import android.media.tv.TvInputInfo;
+import android.media.tv.TvTrackInfo;
 import android.media.tv.TvStreamConfig;
 import android.media.tv.TvInputManager.Hardware;
 import android.provider.Settings;
@@ -39,6 +40,7 @@ import android.view.Surface;
 import android.view.View;
 import android.view.LayoutInflater;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -51,12 +53,22 @@ import com.droidlogic.app.tv.DroidLogicHdmiCecManager;
 import com.droidlogic.app.tv.DroidLogicTvUtils;
 import com.droidlogic.app.tv.TvControlManager;
 
+import androidx.annotation.NonNull;
+
+import com.droidlogic.tvinput.Utils;
 import com.droidlogic.tvinput.widget.DroidLogicOverlayView;
 
 public abstract class TvInputBaseSession extends TvInputService.Session implements Handler.Callback,
     SystemControlEvent.HdrInfoListener {
     private static final boolean DEBUG = true;
     private static final String TAG = "TvInputBaseSession";
+
+    private static final String EXTRA_KEY_VIDEO_HDR_INFO_INDICATION = "video_hdr_info_indication";
+    private static final String EXTRA_KEY_SURROUND_SOUND_INFO_INDICATION = "surround_sound_info_indication";
+    private static final String ACTION_AUDIO_FORMAT_CHANGE = "droidlogic.audioservice.action.AUDIO_FORMAT";
+    private static final String AUDIO_FORMAT_KEY = "audio_format";
+    private static final String AUDIO_FORMAT_VALUE_VALUE = "audio_format_value";
+    private static final String FLAG_AUDIO_FORMAT_DOLBY = "Dolby Audio";
 
     private static final int SESSION_CTEATED = 0;
     private static final int SESSION_RELEASED = 1;
@@ -82,6 +94,7 @@ public abstract class TvInputBaseSession extends TvInputService.Session implemen
     protected static final int MSG_DISPLAY_PERIOD = 3000;
 
     protected static final int TVINPUT_BASE_DELAY_SEND_MSG  = 10; // Filter message within 10ms, only the last message is processed
+    protected static final int TVINPUT_SET_AUDIO_MUTE_DELAY  = 500;
     private Context mContext;
     public int mId;
     private String mInputId;
@@ -107,6 +120,17 @@ public abstract class TvInputBaseSession extends TvInputService.Session implemen
     private AudioManager mAudioManager;
     //msg to dolby vision flag
     private int mCheckDolbyVisonCount = 0;
+    TvTrackInfo mPassthroughVideoTrack = null;
+    TvTrackInfo mPassthroughAudioTrack = null;
+    int mVideoWidth = 0;
+    int mVideoHeight = 0;
+    int mVideoFrameRate = 0;
+
+    private PlayerState mPlayerState = PlayerState.STOPPED;
+
+    private enum PlayerState {
+        STOPPED, PLAYING, BLOCKED, BAD_SIGNAL, AUDIO_ONLY, NOT_SUPPORT,
+    }
 
     public TvInputBaseSession(Context context, String inputId, int deviceId) {
         super(context);
@@ -160,7 +184,7 @@ public abstract class TvInputBaseSession extends TvInputService.Session implemen
     }
     public void doRelease() {
         Log.d(TAG, "doRelease,input: " + mInputId + " " + this);
-
+        mPlayerState = PlayerState.STOPPED;
         mContext.unregisterReceiver(mBroadcastReceiver);
         mSystemControlEvent.setHdrInfoListener(null);
         mSessionHandler.removeCallbacksAndMessages(null);
@@ -234,6 +258,12 @@ public abstract class TvInputBaseSession extends TvInputService.Session implemen
             msg.arg1 = 1;
         }
         mSessionHandler.removeMessages(msg.what);
+        long delay = TVINPUT_BASE_DELAY_SEND_MSG;
+        if (Utils.isGtvEnabled(mContext)
+            && mDeviceId != DroidLogicTvUtils.DEVICE_ID_ADTV
+            && mPlayerState == PlayerState.STOPPED) {
+            delay = TVINPUT_SET_AUDIO_MUTE_DELAY;
+        }
         mSessionHandler.sendMessageDelayed(msg, TVINPUT_BASE_DELAY_SEND_MSG);
     }
 
@@ -279,6 +309,13 @@ public abstract class TvInputBaseSession extends TvInputService.Session implemen
             } else if (intent.getAction().equals(Intent.ACTION_SCREEN_ON)) {
                 if (DEBUG) Log.d(TAG, "Received ACTION_SCREEN_ON");
                 setOverlayViewEnabled(true);
+            } else if (ACTION_AUDIO_FORMAT_CHANGE.equals(intent.getAction())) {
+                final String audioFormat = intent.getStringExtra(AUDIO_FORMAT_KEY);
+                int audioFormatValue = intent.getIntExtra(AUDIO_FORMAT_VALUE_VALUE,0);
+                Log.d(TAG, "AUDIO_FORMAT is: "+ audioFormat + "AUDIO_FORMAT_KEY is : " + audioFormatValue);
+                if (Utils.isGtvEnabled(mContext) && isHdmiDevice) {
+                    notifyPassthroughAudioTrack(audioFormatValue, audioFormat);
+                }
             }
         }
     };
@@ -295,11 +332,28 @@ public abstract class TvInputBaseSession extends TvInputService.Session implemen
 
     @Override
     public void notifyVideoAvailable() {
-        Log.d(TAG, "notifyVideoAvailable ");
+        Log.d(TAG, "notifyVideoAvailable");
         super.notifyVideoAvailable();
+        if (Utils.isGtvEnabled(mContext)
+            && mDeviceId != DroidLogicTvUtils.DEVICE_ID_ADTV
+            && mPlayerState != PlayerState.BLOCKED
+            && mSessionHandler.hasMessages(MSG_AUDIO_MUTE)) {
+            Message delayedMessage = mSessionHandler.obtainMessage(MSG_AUDIO_MUTE);
+            delayedMessage.arg1 = 1;
+            mSessionHandler.removeMessages(MSG_AUDIO_MUTE);
+            mSessionHandler.sendMessage(delayedMessage);
+        }
+        mPlayerState = PlayerState.PLAYING;
         if (mOverlayView != null) {
             mOverlayView.setImageVisibility(isRadioChannel());
             mOverlayView.setTextVisibility(false);
+        }
+
+        if (Utils.isGtvEnabled(mContext) && isHdmiDevice) {
+            int hdrType = mSystemControlManager.GetSourceHdrType();
+            mHdmiHdrInfo = getGtvHdmiHdrInfo(hdrType);
+            Log.d(TAG, "notifyVideoAvailable hdrType " + hdrType);
+            notifyPassthroughVideoTrack();
         }
 
         if (isHdmiDevice) {
@@ -309,15 +363,33 @@ public abstract class TvInputBaseSession extends TvInputService.Session implemen
 
     @Override
     public void notifyVideoUnavailable(int reason) {
-        Log.d(TAG, "notifyVideoUnavailable: "+reason);
+        if (reason == TvInputManager.VIDEO_UNAVAILABLE_REASON_UNKNOWN) {
+            mPlayerState = PlayerState.BAD_SIGNAL;
+        } else if (reason == TvInputManager.VIDEO_UNAVAILABLE_REASON_AUDIO_ONLY) {
+            mPlayerState = PlayerState.AUDIO_ONLY;
+        } else {
+            mPlayerState = PlayerState.NOT_SUPPORT;
+        }
+        Log.d(TAG, "notifyVideoUnavailable: " + reason);
         super.notifyVideoUnavailable(reason);
-        if (mOverlayView != null) {
+        if (!Utils.isGtvEnabled(mContext) && mOverlayView != null) {
             mOverlayView.setImageVisibility(true);
             mOverlayView.setTextVisibility(true);
         }
         if (isHdmiDevice) {
             checkHdmiInfoOnVideoUnavailable();
         }
+    }
+
+    @Override
+    public void notifyContentAllowed() {
+        mPlayerState = PlayerState.PLAYING;
+        super.notifyContentAllowed();
+    }
+
+    public void notifyContentBlocked(@NonNull TvContentRating rating) {
+        mPlayerState = PlayerState.BLOCKED;
+        super.notifyContentBlocked(rating);
     }
 
     @Override
@@ -359,7 +431,9 @@ public abstract class TvInputBaseSession extends TvInputService.Session implemen
     private void setAudiodMute(boolean mute) {
         Log.d(TAG, "setAudiodMute="+mute);
         setParameters("hal_param_tv_mute=" + (mute ? 1 : 0));
-        mTvControlManager.SetAudioMute(mute ? 1 : 0);
+        if (getDeviceId() == DroidLogicTvUtils.DEVICE_ID_ADTV) {
+            mTvControlManager.SetAudioMute(mute ? 1 : 0);
+        }
     }
 
     public void openTvAudio (int type){
@@ -391,6 +465,7 @@ public abstract class TvInputBaseSession extends TvInputService.Session implemen
                     IntentFilter intentFilter = new IntentFilter();
                     intentFilter.addAction(Intent.ACTION_SCREEN_OFF);
                     intentFilter.addAction(Intent.ACTION_SCREEN_ON);
+                    intentFilter.addAction(ACTION_AUDIO_FORMAT_CHANGE);
                     mContext.registerReceiver(mBroadcastReceiver, intentFilter,
                         2/*Context.RECEIVER_EXPORTED*/ | Context.RECEIVER_VISIBLE_TO_INSTANT_APPS);
                 break;
@@ -507,9 +582,8 @@ public abstract class TvInputBaseSession extends TvInputService.Session implemen
 
     @Override
     public void onHdrInfoChange(int newHdrInfo) {
-        //if (DEBUG)
-            //Log.d(TAG, "onHdrInfoChange: hdr info is: " + newHdrInfo);
-        String newHdrtype = getHdmiHdrInfo(newHdrInfo);
+        Log.d(TAG, "onHdrInfoChange: hdr info is: " + newHdrInfo);
+        String newHdrtype = Utils.isGtvEnabled(mContext) ? getGtvHdmiHdrInfo(newHdrInfo) : getHdmiHdrInfo(newHdrInfo);
         if (!TextUtils.equals(newHdrtype, mHdmiHdrInfo)) {
             mHdmiHdrInfo = newHdrtype;
             if (mSessionHandler != null) {
@@ -553,6 +627,65 @@ public abstract class TvInputBaseSession extends TvInputService.Session implemen
         notifySessionEvent(DroidLogicTvUtils.SIG_INFO_HDMI_HDR, bundle);
     }
 
+    public void updatePassthroughInputSignalInfo(String resolution, int reserved) {
+        mVideoFrameRate = reserved;
+        try {
+            Pattern pattern = Pattern.compile("(\\d+)X(\\d+)([PI])?");
+            Matcher matcher = pattern.matcher(resolution);
+            if (matcher.find()) {
+                mVideoWidth = Integer.parseInt(matcher.group(1));
+                mVideoHeight = Integer.parseInt(matcher.group(2));
+                notifyPassthroughVideoTrack();
+            }
+        } catch (Exception e) {
+            Log.i(TAG,"updatePassthroughInputSignalInfo fail");
+        }
+    }
+
+    private void notifyPassthroughVideoTrack() {
+        Log.i(TAG,"notifyPassthroughVideoTrack mHdmiHdrInfo " + mHdmiHdrInfo);
+        List<TvTrackInfo> tracks = new ArrayList<>();
+        TvTrackInfo.Builder track = new TvTrackInfo.Builder(TvTrackInfo.TYPE_VIDEO, "id_video");
+        Bundle bundle = new Bundle();
+        track.setVideoWidth(mVideoWidth);
+        track.setVideoHeight(mVideoHeight);
+        track.setVideoFrameRate(mVideoFrameRate);
+        bundle.putString(EXTRA_KEY_VIDEO_HDR_INFO_INDICATION, mHdmiHdrInfo);
+        track.setExtra(bundle);
+        mPassthroughVideoTrack = track.build();
+        tracks.add(mPassthroughVideoTrack);
+        if (mPassthroughAudioTrack != null) {
+            tracks.add(mPassthroughAudioTrack);
+        }
+        if (tracks.size() > 0) {
+            if (DEBUG) Log.d(TAG, "notify Tracks["+tracks.size()+"]");
+            notifyTracksChanged(tracks);
+            notifyTrackSelected(TvTrackInfo.TYPE_VIDEO, "id_video");
+        }
+    }
+
+    private void notifyPassthroughAudioTrack(int audioFormatValue, String audioFormat) {
+        List<TvTrackInfo> tracks = new ArrayList<>();
+        TvTrackInfo.Builder track = new TvTrackInfo.Builder(TvTrackInfo.TYPE_AUDIO, "id_audio");
+        Bundle bundle = new Bundle();
+        if (audioFormatValue >= 12 && audioFormatValue <= 15) {
+            bundle.putString(EXTRA_KEY_SURROUND_SOUND_INFO_INDICATION, "dolby_atmos");
+        } else if (audioFormatValue >= 17 && audioFormatValue <= 20 || audioFormat.equals(FLAG_AUDIO_FORMAT_DOLBY)) {
+            bundle.putString(EXTRA_KEY_SURROUND_SOUND_INFO_INDICATION, "dolby_audio");
+        }
+        track.setExtra(bundle);
+        mPassthroughAudioTrack = track.build();
+        tracks.add(mPassthroughAudioTrack);
+        if (mPassthroughVideoTrack != null) {
+            tracks.add(mPassthroughVideoTrack);
+        }
+        if (tracks.size() > 0) {
+            if (DEBUG) Log.d(TAG, "notify Tracks["+tracks.size()+"]");
+            notifyTracksChanged(tracks);
+            notifyTrackSelected(TvTrackInfo.TYPE_AUDIO, "id_audio");
+        }
+    }
+
     private void sendHdmiAudioFormatByTif(String audioFormat) {
         Bundle bundle = new Bundle();
         bundle.putString(DroidLogicTvUtils.SIG_INFO_HDMI_AUDIO_FORMAT, audioFormat);
@@ -563,7 +696,7 @@ public abstract class TvInputBaseSession extends TvInputService.Session implemen
         String result = null;
         switch (newHdrTypeInfo) {
             case 0:
-                result = "UNKOWN";
+                result = "UNKNOWN";
                 break;
             case 1:
                 result = "HDR10";
@@ -629,10 +762,48 @@ public abstract class TvInputBaseSession extends TvInputService.Session implemen
         return result;
     }
 
+    private String getGtvHdmiHdrInfo(int newHdrTypeInfo) {
+        String result = null;
+        switch (newHdrTypeInfo) {
+            case 0:
+                result = "no_info";
+                break;
+            case 1:
+                result = "hdr10";
+                break;
+            case 2:
+                result = "hdr10plus";
+                break;
+            case 3:
+                result = "dolby_vision";
+                break;
+            case 4:
+                result = "PRIMESL";
+                break;
+            case 5:
+                result = "hlg";
+                break;
+            case 6:
+                result = "sdr";
+                break;
+            case 7:
+                result = "MVC";
+                break;
+            default:
+                result = "UNKNOWN";
+                break;
+        }
+        return result;
+    }
+
     private void checkHdmiHdrInfo() {
         if (mHdmiHdrInfo != null) {
-            sendHdmiHdrInfoByTif(mHdmiHdrInfo);
-            checkDolbyVisionStatus(mHdmiHdrInfo);
+            if (Utils.isGtvEnabled(mContext) && isHdmiDevice) {
+                notifyPassthroughVideoTrack();
+            } else {
+                sendHdmiHdrInfoByTif(mHdmiHdrInfo);
+                checkDolbyVisionStatus(mHdmiHdrInfo);
+            }
         }
     }
 

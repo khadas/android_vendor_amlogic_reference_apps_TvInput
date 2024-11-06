@@ -448,9 +448,9 @@ public class OptionUiManagerT implements  OnFocusChangeListener, TvControlManage
             mTvControlManager.OpenDevForScan(DroidLogicTvUtils.OPEN_DEV_FOR_SCAN_DTV);
             int result = mTvControlManager.TvScan(fe, scan);
             if (result == -1) { /* Channel search failed */
-                if (channelNumber == 0 && radioNumber == 0) {
-                    showToast(mResources.getString(R.string.searched) + " 0 " + mResources.getString(R.string.channel));
-                }
+                //if (channelNumber == 0 && radioNumber == 0) {
+                //    showToast(mResources.getString(R.string.searched) + " 0 " + mResources.getString(R.string.channel));
+                //}
                 if (isLiveTvScanning) {
                     if (getNumberSearchNeed() != 1) {
                         Log.d(TAG, "=====not number search: EXIT_SCAN");
@@ -1102,7 +1102,7 @@ public class OptionUiManagerT implements  OnFocusChangeListener, TvControlManage
                 }
                 //this log print for auto test
                 Log.d("TvStoreManager", "video channel number =" + channelNumber + " radio channel number =" + radioNumber);
-                showToast(prompt);
+                //showToast(prompt);
 
                 try {
                     Runtime.getRuntime().exec("sync");
@@ -1126,9 +1126,9 @@ public class OptionUiManagerT implements  OnFocusChangeListener, TvControlManage
                 mSystemControlManager.writeSysFs(AUTO_ATSC_C_PATH, AUTO_ATSC_C_MODE_DISABLE);//disable auto select std lrc hrc
                 isSearching = SEARCH_STOPPED;
                 saveSearchStatus(isSearching);
-                if (channelNumber == 0 && radioNumber == 0) {
-                    showToast(mResources.getString(R.string.searched) + " 0 " + mResources.getString(R.string.channel));
-                }
+                //if (channelNumber == 0 && radioNumber == 0) {
+                //    showToast(mResources.getString(R.string.searched) + " 0 " + mResources.getString(R.string.channel));
+                //}
                 if (isLiveTvScanning) {
                     if (getNumberSearchNeed() != 1) {
                         //Log.d(TAG, "=====not number search: EXIT_SCAN");

@@ -1299,6 +1299,7 @@ public class DTVSubtitleView extends ViewGroup {
             mode = sub_params.mode;
         }
 
+        /*
         if (!ci.cc_setting.is_enabled
             && (mode == MODE_NONE
                 || mode == MODE_AV_CC
@@ -1306,6 +1307,7 @@ public class DTVSubtitleView extends ViewGroup {
                 || mode == MODE_ATV_CC
                 || mode == MODE_ISDB_CC))
             return;
+        */
 
         if (!active || !visible || (play_mode == PLAY_NONE)) {
             super.dispatchDraw(canvas);
@@ -1415,11 +1417,10 @@ public class DTVSubtitleView extends ViewGroup {
     Handler handler = new Handler()
     {
         public void handleMessage(Message msg) {
-            synchronized (lock) {
-                if (active == false) {
-                    return;
-                }
+            if (!active) {
+                return;
             }
+
             switch (msg.what) {
                 case JSON_MSG_NORMAL:
                     json_str = (String)msg.obj;

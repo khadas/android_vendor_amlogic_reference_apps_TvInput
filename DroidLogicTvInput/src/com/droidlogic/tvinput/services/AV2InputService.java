@@ -417,7 +417,9 @@ public class AV2InputService extends DroidLogicTvInputService {
         public void notifyVideoUnavailable(int reason) {
             super.notifyVideoUnavailable(reason);
             if (mOverlayView != null) {
-                mOverlayView.setTextVisibility(true);
+                if (!Utils.isGtvEnabled(mContext)) {
+                    mOverlayView.setTextVisibility(true);
+                }
                 mSubtitleView.setVisible(false);
             }
             if (signalFmt == SIGNAL_PAL_FMT) {
@@ -1280,7 +1282,8 @@ public class AV2InputService extends DroidLogicTvInputService {
 
         protected void notifyTracks(ChannelInfo ch) {
             List < TvTrackInfo > tracks = new ArrayList<>();;
-            String AudioSelectedId = null;
+            String AudioSelectedId = "";
+            String VideoSelectedId = "";
             String SubSelectedId = null;
             mCurrentSubtitles = new ArrayList<ChannelInfo.Subtitle>();
             if (signalFmt == SIGNAL_NTSC_FMT) {
@@ -1321,6 +1324,9 @@ public class AV2InputService extends DroidLogicTvInputService {
                 Log.d(TAG, "notify Tracks["+tracks.size()+"]");
                 notifyTracksChanged(tracks);
             }
+
+            Log.d(TAG, "\tAuto Video: [" + VideoSelectedId + "]");
+            notifyTrackSelected(TvTrackInfo.TYPE_VIDEO, VideoSelectedId);
 
             Log.d(TAG, "\tAuto Aud: [" + AudioSelectedId + "]");
             notifyTrackSelected(TvTrackInfo.TYPE_AUDIO, AudioSelectedId);
