@@ -1258,7 +1258,7 @@ public abstract class DroidLogicTvInputService extends TvInputService implements
                 audioSource = DroidAudioManager.AUDIO_OUTPUT_DELAY_SOURCE_MEDIA;
             }
         }
-        mDroidAudioManager.refreshAudioCfgBySrc(audioSource, false);
+        mDroidAudioManager.refreshAudioCfgBySrc(audioSource);
     }
 
     private boolean isHdmiDeviceId(int deviceId) {
