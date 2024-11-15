@@ -9,6 +9,7 @@
 
 package com.droidlogic.tvinput;
 
+import com.droidlogic.app.SystemControlManager;
 import com.droidlogic.app.tv.DroidLogicTvUtils;
 
 import android.net.Uri;
@@ -53,6 +54,9 @@ public class Utils {
         if (mEnabled == null) {
             PackageManager pm = context.getPackageManager();
             mEnabled = pm.hasSystemFeature(AMATI_FEATURE);
+            int ret = SystemControlManager.getInstance()
+                        .getPropertyInt("ro.vendor.platform.is.gtv_tv_ref", 0);
+            mEnabled = mEnabled && (ret == 1);
         }
         return mEnabled;
     }
