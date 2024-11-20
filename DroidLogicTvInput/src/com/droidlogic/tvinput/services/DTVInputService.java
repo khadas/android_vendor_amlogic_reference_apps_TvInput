@@ -971,20 +971,20 @@ public class DTVInputService extends DroidLogicTvInputService implements TvContr
                                 case MSG_MIX_AD_MAIN:
                                     if (DEBUG) Log.d(TAG, "receive MSG_MIX_AD_MAIN arg1 = " + msg.arg1);
                                     if (msg.arg1 > 0) {
-                                        //handleAdtvAudioEvent(DroidAudioManager.AUDIO_SERVICE_CMD_AD_MIX_SUPPORT, 1, 0);
-                                        handleAdtvAudioEvent(DroidAudioManager.AUDIO_SERVICE_CMD_AD_MIX_LEVEL, 0, mAudioADMixingLevel);
-                                        handleAdtvAudioEvent(DroidAudioManager.AUDIO_SERVICE_CMD_AD_SET_VOLUME, mAudioADVolume, 0);
+                                        //handleAdtvAudioEvent(DroidAudioManager.DROID_AUDIO_CMD_AD_MIX_SUPPORT, 1, 0);
+                                        handleAdtvAudioEvent(DroidAudioManager.DROID_AUDIO_CMD_AD_MIX_LEVEL, 0, mAudioADMixingLevel);
+                                        handleAdtvAudioEvent(DroidAudioManager.DROID_AUDIO_CMD_AD_SET_VOLUME, mAudioADVolume, 0);
                                     } else {
-                                        //handleAdtvAudioEvent(DroidAudioManager.AUDIO_SERVICE_CMD_AD_MIX_SUPPORT, 0, 0);
+                                        //handleAdtvAudioEvent(DroidAudioManager.DROID_AUDIO_CMD_AD_MIX_SUPPORT, 0, 0);
                                     }
                                     break;
                                 case MSG_MIX_AD_LEVEL:
                                     if (DEBUG) Log.d(TAG, "receive MSG_MIX_AD_LEVEL arg1 = " + msg.arg1);
-                                    handleAdtvAudioEvent(DroidAudioManager.AUDIO_SERVICE_CMD_AD_MIX_LEVEL, 0, msg.arg1);
+                                    handleAdtvAudioEvent(DroidAudioManager.DROID_AUDIO_CMD_AD_MIX_LEVEL, 0, msg.arg1);
                                     break;
                                 case MSG_MIX_AD_SET_VOLUME:
                                     Log.i(TAG,"receive MSG_MIX_AD_SET_VOLUME = " + msg.arg1);
-                                    handleAdtvAudioEvent(DroidAudioManager.AUDIO_SERVICE_CMD_AD_SET_VOLUME, msg.arg1, 0);
+                                    handleAdtvAudioEvent(DroidAudioManager.DROID_AUDIO_CMD_AD_SET_VOLUME, msg.arg1, 0);
                                     break;
                                 case MSG_UPDATE_VIDEO_RESOLUTION:
                                     //Log.d(TAG,"receive MSG_UPDATE_VIDEO_RESOLUTION");
@@ -3514,11 +3514,11 @@ public class DTVInputService extends DroidLogicTvInputService implements TvContr
             AudioManager audioManager = (AudioManager) mContext.getSystemService(Context.AUDIO_SERVICE);
             if (DEBUG) Log.d(TAG, "startAudioADMainMix audioADAutoStart = " + audioADAutoStart + ", mAudioADMixingLevel = " + mAudioADMixingLevel);
             if (audioADAutoStart) {
-                //handleAdtvAudioEvent(DroidAudioManager.AUDIO_SERVICE_CMD_AD_DUAL_SUPPORT, 1, 0);
+                //handleAdtvAudioEvent(DroidAudioManager.DROID_AUDIO_CMD_AD_DUAL_SUPPORT, 1, 0);
                 audioManager.setParameters("ad_switch_enable=" + 1);
             } else {
-                //handleAdtvAudioEvent(DroidAudioManager.AUDIO_SERVICE_CMD_AD_DUAL_SUPPORT, 0, 0);
-                //handleAdtvAudioEvent(DroidAudioManager.AUDIO_SERVICE_CMD_AD_MIX_SUPPORT, 0, 0);
+                //handleAdtvAudioEvent(DroidAudioManager.DROID_AUDIO_CMD_AD_DUAL_SUPPORT, 0, 0);
+                //handleAdtvAudioEvent(DroidAudioManager.DROID_AUDIO_CMD_AD_MIX_SUPPORT, 0, 0);
                 audioManager.setParameters("ad_switch_enable=" + 0);
                 if (DEBUG) Log.d(TAG, "startAudioADMainMix no need to mix");
             }
@@ -3564,10 +3564,10 @@ public class DTVInputService extends DroidLogicTvInputService implements TvContr
             }
             if (main != null && ad != null) {
                 if (findAdTrackIndex == mainAudioTrackIndex) {
-                    //handleAdtvAudioEvent(DroidAudioManager.AUDIO_SERVICE_CMD_AD_MIX_SUPPORT, 1, 0);
-                    //handleAdtvAudioEvent(DroidAudioManager.AUDIO_SERVICE_CMD_AD_MIX_LEVEL, mAudioADMixingLevel, 0);
+                    //handleAdtvAudioEvent(DroidAudioManager.DROID_AUDIO_CMD_AD_MIX_SUPPORT, 1, 0);
+                    //handleAdtvAudioEvent(DroidAudioManager.DROID_AUDIO_CMD_AD_MIX_LEVEL, mAudioADMixingLevel, 0);
                 } else {
-                    //handleAdtvAudioEvent(DroidAudioManager.AUDIO_SERVICE_CMD_AD_MIX_SUPPORT, 0, 0);
+                    //handleAdtvAudioEvent(DroidAudioManager.DROID_AUDIO_CMD_AD_MIX_SUPPORT, 0, 0);
                 }
                 startAudioAD(channelInfo, findAdTrackIndex);
                 mTvControlManager.DtvSwitchAudioTrack(main.mPid, main.mFormat, 0);
@@ -3583,7 +3583,7 @@ public class DTVInputService extends DroidLogicTvInputService implements TvContr
 
                 if (DEBUG) Log.d(TAG, " startAudioADMainMix find ad and main audio");
             } else {
-                //handleAdtvAudioEvent(DroidAudioManager.AUDIO_SERVICE_CMD_AD_MIX_SUPPORT, 0, 0);
+                //handleAdtvAudioEvent(DroidAudioManager.DROID_AUDIO_CMD_AD_MIX_SUPPORT, 0, 0);
                 if (DEBUG) Log.d(TAG, " startAudioADMainMix not find ad and main audio");
             }
         }
@@ -5476,7 +5476,7 @@ public class DTVInputService extends DroidLogicTvInputService implements TvContr
             Log.e(TAG, "handleAdtvAudioEvent mDroidAudioManager is null, return");
             return;
         }
-        mDroidAudioManager.handleAdtvAudioEvent(cmd, param1, param2);
+        mDroidAudioManager.setAudioCmdParam(cmd, param1, param2, 0);
     }
 
     public TvContentRating[] parseParentalRatings(int parentalRating, String title)

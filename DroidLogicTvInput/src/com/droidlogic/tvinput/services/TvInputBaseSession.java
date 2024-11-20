@@ -441,7 +441,7 @@ public abstract class TvInputBaseSession extends TvInputService.Session implemen
     }
 
     public void handleAdtvAudioEvent (int cmd, int param1, int param2){
-        mDroidAudioManager.handleAdtvAudioEvent(cmd, param1, param2);
+        mDroidAudioManager.setAudioCmdParam(cmd, param1, param2, 0);
     }
 
     public void setParameters(String arg) {
