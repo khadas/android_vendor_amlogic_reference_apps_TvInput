@@ -226,20 +226,6 @@ public abstract class DroidLogicTvInputService extends TvInputService implements
         }
     }
 
-    public void registerChannelScanStartReceiver() {
-        IntentFilter filter= new IntentFilter();
-        filter.addAction(DroidLogicTvUtils.ACTION_DTV_AUTO_SCAN);
-        filter.addAction(DroidLogicTvUtils.ACTION_DTV_MANUAL_SCAN);
-        filter.addAction(DroidLogicTvUtils.ACTION_ATV_AUTO_SCAN);
-        filter.addAction(DroidLogicTvUtils.ACTION_ATV_MANUAL_SCAN);
-        registerReceiver(mChannelScanStartReceiver, filter,
-            2/*Context.RECEIVER_EXPORTED*/ | Context.RECEIVER_VISIBLE_TO_INSTANT_APPS);
-    }
-
-    public void unRegisterChannelScanStartReceiver() {
-        unregisterReceiver(mChannelScanStartReceiver);
-    }
-
     @Override
     public void onCreate() {
         super.onCreate();
@@ -1107,48 +1093,32 @@ public abstract class DroidLogicTvInputService extends TvInputService implements
         mTvInputManager.updateTvInputInfo(updatedInfo);
     }
 
-
-    protected final BroadcastReceiver mChannelScanStartReceiver = new BroadcastReceiver() {
-        @Override
-        public void onReceive(Context context, Intent intent) {
-                 String action = intent.getAction();
-                 Bundle bundle = intent.getBundleExtra(DroidLogicTvUtils.EXTRA_MORE);
-                 String inputId = bundle.getString(TvInputInfo.EXTRA_INPUT_ID);
-                 Log.d(TAG, "mCurrentInputId:"+mCurrentInputId+", inputId:"+inputId);
-                 if (mCurrentInputId != null && mCurrentInputId.equals(inputId)) {
-                     registerInput(inputId);
-                     resetScanStoreListener();
-                     initTvStoreManager();
-                 }
-            }
-    };
-
     private void initTvStoreManager() {
-            if (mTvStoreManager == null) {
-                int channel_number_start = 1;
-                if (mSystemControlManager != null)
-                    channel_number_start = mSystemControlManager.getPropertyInt("tv.channel.number.start", 1);
-                mTvStoreManager = new TvStoreManager(this, mCurrentInputId, channel_number_start) {
-                @Override
-                public void onEvent(String eventType, Bundle eventArgs) {
-                    Log.d(TAG, "TvStoreManager.onEvent:"+eventType);
-                    if (mSession != null)
-                        mSession.notifySessionEvent(eventType, eventArgs);
-                    else
-                        Log.d(TAG, "mSession is null, no need to notify tvview.callback");
-                }
-                @Override
-                public void onUpdateCurrent(ChannelInfo channel, boolean store) {
-                    onUpdateCurrentChannel(channel, store);
-                }
-                @Override
-                public void onDtvNumberMode(String mode) {
-                    DataProviderManager.putStringValue(DroidLogicTvInputService.this, DroidLogicTvUtils.TV_KEY_DTV_NUMBER_MODE, "lcn");
-                }
-                public void onScanEnd() {
-                    mTvControlManager.DtvStopScan();
-                }
-            };
+        if (mTvStoreManager == null) {
+            int channel_number_start = 1;
+            if (mSystemControlManager != null)
+                channel_number_start = mSystemControlManager.getPropertyInt("tv.channel.number.start", 1);
+            mTvStoreManager = new TvStoreManager(this, mCurrentInputId, channel_number_start) {
+            @Override
+            public void onEvent(String eventType, Bundle eventArgs) {
+                Log.d(TAG, "TvStoreManager.onEvent:"+eventType);
+                if (mSession != null)
+                    mSession.notifySessionEvent(eventType, eventArgs);
+                else
+                    Log.d(TAG, "mSession is null, no need to notify tvview.callback");
+            }
+            @Override
+            public void onUpdateCurrent(ChannelInfo channel, boolean store) {
+                onUpdateCurrentChannel(channel, store);
+            }
+            @Override
+            public void onDtvNumberMode(String mode) {
+                DataProviderManager.putStringValue(DroidLogicTvInputService.this, DroidLogicTvUtils.TV_KEY_DTV_NUMBER_MODE, "lcn");
+            }
+            public void onScanEnd() {
+                mTvControlManager.DtvStopScan();
+            }
+        };
     }}
 
     private float getUptimeSeconds() {

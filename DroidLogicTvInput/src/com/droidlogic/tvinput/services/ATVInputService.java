@@ -69,14 +69,12 @@ public class ATVInputService extends DroidLogicTvInputService {
         intentFilter.addAction(TvInputManager.ACTION_PARENTAL_CONTROLS_ENABLED_CHANGED);
         registerReceiver(mParentalControlsBroadcastReceiver, intentFilter,
             2/*Context.RECEIVER_EXPORTED*/ | Context.RECEIVER_VISIBLE_TO_INSTANT_APPS);
-        registerChannelScanStartReceiver();
     }
 
     @Override
     public void onDestroy() {
         super.onDestroy();
         unregisterReceiver(mParentalControlsBroadcastReceiver);
-        unRegisterChannelScanStartReceiver();
     }
 
     @Override

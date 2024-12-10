@@ -39,6 +39,7 @@ import com.droidlogic.app.tv.TvControlManager;
 import com.droidlogic.app.tv.TvDataBaseManager;
 import com.droidlogic.app.tv.TvMultilingualText;
 import com.droidlogic.app.tv.TvScanConfig;
+import com.droidlogic.app.tv.TvStoreManager;
 import com.droidlogic.app.DataProviderManager;
 
 import org.droidlogic.dtvkit.DtvKitController;
@@ -141,6 +142,7 @@ public class OptionUiManagerT implements  OnFocusChangeListener, TvControlManage
     List<ChannelInfo> mChannels = new ArrayList<ChannelInfo>();
     private SystemControlManager mSystemControlManager;
     private TvDataBaseManager mTvDataBaseManager;
+    private TvStoreManager mTvStoreManager;
 
     public static final int SEARCH_STOPPED = 0;
     public static final int SEARCH_RUNNING = 1;
@@ -375,7 +377,7 @@ public class OptionUiManagerT implements  OnFocusChangeListener, TvControlManage
                 break;
         }
         bundle.putString(TvInputInfo.EXTRA_INPUT_ID,mSettingsManager.getInputId());
-        mSettingsManager.sendBroadcastToTvapp(DroidLogicTvUtils.ACTION_DTV_MANUAL_SCAN, bundle);
+        initTvStoreManager(mSettingsManager.getInputId());
         doScanCmdForAtscManual(bundle);
         isSearching = SEARCH_RUNNING;
         saveSearchStatus(isSearching);
@@ -485,7 +487,7 @@ public class OptionUiManagerT implements  OnFocusChangeListener, TvControlManage
             bundle.putInt(DroidLogicTvUtils.PARA_SCAN_PARA3, mSettingsManager.getTvSearchTypeSys());
             bundle.putInt(DroidLogicTvUtils.PARA_SCAN_PARA4, mSettingsManager.getTvSearchSoundSys());
             bundle.putString(TvInputInfo.EXTRA_INPUT_ID,mSettingsManager.getInputId());
-            mSettingsManager.sendBroadcastToTvapp(DroidLogicTvUtils.ACTION_DTV_MANUAL_SCAN, bundle);
+            initTvStoreManager(mSettingsManager.getInputId());
             doScanCmd(DroidLogicTvUtils.ACTION_DTV_MANUAL_SCAN, bundle);
             isSearching = SEARCH_RUNNING;
             saveSearchStatus(isSearching);
@@ -663,7 +665,7 @@ public class OptionUiManagerT implements  OnFocusChangeListener, TvControlManage
             bundle.putInt(DroidLogicTvUtils.PARA_SCAN_PARA3, mSettingsManager.getTvSearchTypeSys());
             bundle.putInt(DroidLogicTvUtils.PARA_SCAN_PARA4, mSettingsManager.getTvSearchSoundSys());
             bundle.putString(TvInputInfo.EXTRA_INPUT_ID,mSettingsManager.getInputId());
-            mSettingsManager.sendBroadcastToTvapp(DroidLogicTvUtils.ACTION_DTV_AUTO_SCAN, bundle);
+            initTvStoreManager(mSettingsManager.getInputId());
             doScanCmd(DroidLogicTvUtils.ACTION_DTV_AUTO_SCAN, bundle);  //ww
             DataProviderManager.putIntValue(mContext, DroidLogicTvUtils.TV_DTV_CHANNEL_INDEX, -1);
         }
@@ -846,7 +848,7 @@ public class OptionUiManagerT implements  OnFocusChangeListener, TvControlManage
             break;
         }
         bundle.putString(TvInputInfo.EXTRA_INPUT_ID,mSettingsManager.getInputId());
-        mSettingsManager.sendBroadcastToTvapp(DroidLogicTvUtils.ACTION_DTV_AUTO_SCAN, bundle);
+        initTvStoreManager(mSettingsManager.getInputId());
         doScanCmd(DroidLogicTvUtils.ACTION_DTV_AUTO_SCAN, bundle);  //ww
         DataProviderManager.putIntValue(mContext, DroidLogicTvUtils.TV_DTV_CHANNEL_INDEX, -1);
         isSearching = SEARCH_RUNNING;
@@ -1148,7 +1150,7 @@ public class OptionUiManagerT implements  OnFocusChangeListener, TvControlManage
         }
     }
 
-    private BroadcastReceiver mChannelScanStoreStatusReceiver = new BroadcastReceiver() {
+    private final BroadcastReceiver mChannelScanStoreStatusReceiver = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
             if (intent != null) {
@@ -1162,6 +1164,44 @@ public class OptionUiManagerT implements  OnFocusChangeListener, TvControlManage
             }
         }
     };
+
+    private final TvControlManager.StorDBEventListener storDBEventListener = new TvControlManager.StorDBEventListener() {
+        @Override
+        public void StorDBonEvent(TvControlManager.ScannerEvent event) {
+            if (mTvStoreManager != null) {
+                mTvStoreManager.onStoreEvent(event);
+            } else {
+                Log.w(TAG, "StorDBonEvent mTvStoreManager null");
+            }
+        }
+    };
+
+    private void initTvStoreManager(String inputId) {
+        mTvControlManager.setStorDBListener(storDBEventListener);
+        if (mTvStoreManager == null) {
+            int channel_number_start = 1;
+            if (mSystemControlManager != null)
+                channel_number_start = mSystemControlManager.getPropertyInt("tv.channel.number.start", 1);
+                mTvStoreManager = new TvStoreManager(mContext, inputId, channel_number_start) {
+                    @Override
+                    public void onEvent(String eventType, Bundle eventArgs) {
+                        Log.d(TAG, "TvStoreManager.onEvent:"+eventType);
+                    }
+                    @Override
+                    public void onUpdateCurrent(ChannelInfo channel, boolean store) {
+                        Log.d(TAG, "onUpdateCurrent");
+//                        onUpdateCurrentChannel(channel, store);
+                    }
+                    @Override
+                    public void onDtvNumberMode(String mode) {
+                        Log.d(TAG, "onDtvNumberMode");
+                        DataProviderManager.putStringValue(mContext, DroidLogicTvUtils.TV_KEY_DTV_NUMBER_MODE, "lcn");
+                    }
+                    public void onScanEnd() {
+                        mTvControlManager.DtvStopScan();
+                    }
+                };
+        }}
 
     private void excuteChannelScanStoreStatusByThread(final int status) {
         if (mHandler != null) {
@@ -1216,10 +1256,12 @@ public class OptionUiManagerT implements  OnFocusChangeListener, TvControlManage
         stopSearch();//Confirm stopping channel scanning before the release.
         mTvControlManager.setScannerListener(null);
         mHandler.removeCallbacksAndMessages(null);
+        mTvControlManager.setStorDBListener(null);
         unRegisterChannelScanStartReceiver();
         mHandler = null;
         mSettingsManager = null;
         mTvControlManager = null;
+        mTvStoreManager = null;
     }
 
     public void setHandler (Handler handler) {

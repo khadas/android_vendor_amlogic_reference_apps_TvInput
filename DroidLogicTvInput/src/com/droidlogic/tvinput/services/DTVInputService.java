@@ -256,8 +256,6 @@ public class DTVInputService extends DroidLogicTvInputService implements TvContr
         super.onCreate();
         initInputService(DroidLogicTvUtils.DEVICE_ID_DTV, DTVInputService.class.getName());
 
-        registerChannelScanStartReceiver();
-
         //update for multi users
         trySyncChannelsForKidsUserOnCreate();
 
@@ -345,7 +343,6 @@ public class DTVInputService extends DroidLogicTvInputService implements TvContr
         super.onDestroy();
         unregisterReceiver(mParentalControlsBroadcastReceiver);
         unregisterReceiver(mChannelScanStartReceiver);
-        unRegisterChannelScanStartReceiver();
     }
 
     @Override
