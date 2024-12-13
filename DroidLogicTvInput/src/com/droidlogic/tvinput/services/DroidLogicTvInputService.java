@@ -211,6 +211,10 @@ public abstract class DroidLogicTvInputService extends TvInputService implements
                         //createDecoder();
                         //decoderRelease();
                         mHardware.setSurface(mSurface, (isDtvSource() || mIsPip) ? mConfigs[0]: mConfigs[1]);
+                        if (mPendingTune.hasPendingEventToProcess(mSession.mId)) {
+                            doTune(mPendingTune.mUri, mPendingTune.mSessionId);
+                            mPendingTune.reset();
+                        }
                     }
                 } else {
                     if (DEBUG)
@@ -286,7 +290,6 @@ public abstract class DroidLogicTvInputService extends TvInputService implements
             mTvInputManager.releaseTvInputHardware(mDeviceId, mHardware);
             mHardware = null;
             mConfigs = null;
-            mHardware = null;
         }
     }
 
@@ -866,6 +869,11 @@ public abstract class DroidLogicTvInputService extends TvInputService implements
 
     public int doTune(Uri uri, int sessionId) {
         Log.d(TAG, "doTune, uri = " + uri + "SwitchSourceTime = " + getUptimeSeconds());
+        if (mConfigs == null || mHardware == null) {
+            doTuneFinish(ACTION_FAILED, uri, sessionId);
+            mPendingTune.setPendingEvent(uri, sessionId);
+            return ACTION_FAILED;
+        }
         int result = startTvPlay();
         Log.d(TAG, "startTvPlay,result= " + result);
         if (mConfigs.length == 0 || result != ACTION_SUCCESS) {
