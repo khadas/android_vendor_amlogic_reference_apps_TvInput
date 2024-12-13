@@ -900,7 +900,7 @@ public abstract class DroidLogicTvInputService extends TvInputService implements
 
     private int startTvPlay() {
         Log.d(TAG, "startTvPlay mHardware=" + mHardware + " mConfigs.length=" + mConfigs.length);
-        if (mHardware != null && mConfigs.length > 0) {
+        if (mHardware != null && mConfigs != null && mConfigs.length > 0) {
             if (mSurface == null) {
                 return ACTION_PENDING;
             } else {
