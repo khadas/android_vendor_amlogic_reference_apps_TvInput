@@ -969,7 +969,7 @@ public abstract class DroidLogicTvInputService extends TvInputService implements
         info = build.build();
 
         updateInfoListIfNeededLocked(hardwareInfo, info, false);
-        acquireHardware(info);
+        //acquireHardware(info);
         return info;
     }
 
@@ -984,7 +984,7 @@ public abstract class DroidLogicTvInputService extends TvInputService implements
             id = info.getId();
 
         updateInfoListIfNeededLocked(hardwareInfo, info, true);
-        releaseHardware();
+        //releaseHardware();
         return id;
     }
 
