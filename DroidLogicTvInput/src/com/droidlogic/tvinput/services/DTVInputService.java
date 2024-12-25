@@ -4367,7 +4367,7 @@ public class DTVInputService extends DroidLogicTvInputService implements TvContr
                                         .build();
                                     boolean isPexist = false;
                                     for (Program oldProgram : programs) {
-                                        if (oldProgram.equals(p)) {
+                                        if (oldProgram.getProgramId() == p.getProgramId() && oldProgram.equals(p)) {
                                             isPexist = true;
                                             break;
                                         }
