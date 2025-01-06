@@ -1046,6 +1046,10 @@ public class DTVInputService extends DroidLogicTvInputService implements TvContr
                                             if (idx >= 0 && mCurrentSubtitles.size() > idx)
                                                 trackId = generateSubtitleIdString(mCurrentSubtitles.get(idx));
                                         }
+                                        if (trackId != null && trackId.contains("ATV_TELETEXT")) {
+                                            Log.d(TAG, "CAPTION donot influence TeleText");
+                                            break;
+                                        }
                                         onSelectTrack(TvTrackInfo.TYPE_SUBTITLE, trackId);
                                     }
                                     break;
