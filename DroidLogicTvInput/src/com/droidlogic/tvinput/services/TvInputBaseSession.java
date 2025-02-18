@@ -33,6 +33,7 @@ import android.os.HandlerThread;
 import android.os.Message;
 import android.os.SystemClock;
 import android.os.SystemProperties;
+import android.os.Build;
 import android.text.TextUtils;
 import android.util.Log;
 import android.view.KeyEvent;
@@ -49,6 +50,7 @@ import com.droidlogic.app.DroidAudioManager;
 import com.droidlogic.app.DataProviderManager;
 import com.droidlogic.app.SystemControlManager;
 import com.droidlogic.app.SystemControlEvent;
+import com.droidlogic.app.DroidPqManager;
 import com.droidlogic.app.tv.DroidLogicHdmiCecManager;
 import com.droidlogic.app.tv.DroidLogicTvUtils;
 import com.droidlogic.app.tv.TvControlManager;
@@ -59,7 +61,7 @@ import com.droidlogic.tvinput.Utils;
 import com.droidlogic.tvinput.widget.DroidLogicOverlayView;
 
 public abstract class TvInputBaseSession extends TvInputService.Session implements Handler.Callback,
-    SystemControlEvent.HdrInfoListener, TvControlManager.TvserverRestartListener {
+    SystemControlEvent.HdrInfoListener, TvControlManager.TvserverRestartListener, DroidPqManager.HdrInfoListener {
     private static final boolean DEBUG = true;
     private static final String TAG = "TvInputBaseSession";
 
@@ -108,6 +110,7 @@ public abstract class TvInputBaseSession extends TvInputService.Session implemen
     private SystemControlEvent mSystemControlEvent;
     private TvControlManager mTvControlManager;
     protected DroidLogicOverlayView mOverlayView = null;
+    private DroidPqManager mDroidPqManager = null;
 
     protected boolean isBlockNoRatingEnable = false;
     protected boolean isUnlockCurrent_NR = false;
@@ -144,7 +147,12 @@ public abstract class TvInputBaseSession extends TvInputService.Session implemen
         mSystemControlManager = SystemControlManager.getInstance();
         mSystemControlEvent = SystemControlEvent.getInstance(null);
         mSystemControlManager.setListener(mSystemControlEvent);
-        mSystemControlEvent.setHdrInfoListener(this);
+        mDroidPqManager = DroidPqManager.getInstance(mContext);
+        if (Build.VERSION.SDK_INT > 34) {
+            mDroidPqManager.setHdrInfoListener(this);
+        } else {
+            mSystemControlEvent.setHdrInfoListener(this);
+        }
         setSessionStateMachine(SESSION_CTEATED);
 
         mDroidAudioManager = DroidAudioManager.getInstance(mContext);
@@ -193,7 +201,11 @@ public abstract class TvInputBaseSession extends TvInputService.Session implemen
         Log.d(TAG, "doRelease,input: " + mInputId + " " + this);
         mPlayerState = PlayerState.STOPPED;
         mContext.unregisterReceiver(mBroadcastReceiver);
-        mSystemControlEvent.setHdrInfoListener(null);
+        if (Build.VERSION.SDK_INT > 34) {
+            mDroidPqManager.setHdrInfoListener(null);
+        } else {
+            mSystemControlEvent.setHdrInfoListener(null);
+        }
         mSessionHandler.removeCallbacksAndMessages(null);
 //        mSessionHandler = null;
 
