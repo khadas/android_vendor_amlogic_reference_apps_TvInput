@@ -617,14 +617,19 @@ public abstract class DroidLogicTvInputService extends TvInputService implements
     @Override
     public void onEvent(TvControlManager.QmsEvent ev) {
         if (isHdmiDeviceId(mDeviceId)) {
-            Log.i(TAG,"QmsEvent " + " ev.qms_en = " + ev.qms_en + " ev.qms_base_fps " + ev.qms_base_fps + " ev.qms_fps " + ev.qms_fps);
+            Log.i(TAG,"QmsEvent " + "ev.qms_plus ="+ ev.qms_plus +" ev.qms_en = " + ev.qms_en + " ev.qms_base_fps " + ev.qms_base_fps + " ev.qms_fps " + ev.qms_fps);
+
             String qms_message = null;
-            double qms_fps = (double) ev.qms_fps / 1000;
-            double qms_base_fps = (double) ev.qms_base_fps / 1000;
-            if (ev.qms_en == 1) {
-                qms_message = "QMS " + (qms_fps % 1 == 0 ? String.valueOf((int) qms_fps) :  String.valueOf(qms_fps));
+            if ( ev.qms_plus == 1) {
+                qms_message = "QMS+";
             } else {
-                qms_message = qms_base_fps % 1 == 0 ?  String.valueOf((int) qms_base_fps) : String.valueOf(qms_base_fps);
+                double qms_fps = (double) ev.qms_fps / 1000;
+                double qms_base_fps = (double) ev.qms_base_fps / 1000;
+                if (ev.qms_en == 1) {
+                    qms_message = "QMS " + (qms_fps % 1 == 0 ? String.valueOf((int) qms_fps) :  String.valueOf(qms_fps));
+                } else {
+                    qms_message = qms_base_fps % 1 == 0 ?  String.valueOf((int) qms_base_fps) : String.valueOf(qms_base_fps);
+                }
             }
 
             mSession.mOverlayView.setQmsFpsText(qms_message);
