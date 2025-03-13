@@ -235,7 +235,7 @@ public class DTVSubtitleView extends ViewGroup {
     }
     private int subtitlemanager_start_dvb_sub(int dmx_id, int pid, int page_id, int anc_page_id) {
         synchronized(lock) {
-            subtitlemanager_init(getContext()).setSubType(SUBTITLE_IOTYPE_SUB);
+            subtitlemanager_init(getContext()).setSubType(SubtitleManager.TYPE_SUBTITLE_DVB);
             subtitlemanager_init(getContext()).setSubPid(pid);
             subtitlemanager_init(getContext()).open("", (dmx_id << 16)|SUBTITLE_DEMUX_SOURCE);
 
@@ -244,7 +244,7 @@ public class DTVSubtitleView extends ViewGroup {
     }
     private int subtitlemanager_start_dtv_tt(int dmx_id, int region_id, int pid, int page, int sub_page, boolean is_sub) {
         synchronized(lock) {
-            subtitlemanager_init(getContext()).setSubType(SUBTITLE_IOTYPE_TTX);
+            subtitlemanager_init(getContext()).setSubType(SubtitleManager.TYPE_SUBTITLE_DVB_TELETEXT);
             subtitlemanager_init(getContext()).setSubPid(pid);
             if (subtitlemanager_init(getContext()).open("", (dmx_id << 16)|SUBTITLE_DEMUX_SOURCE)) {
                 if (!is_sub) {
@@ -261,7 +261,7 @@ public class DTVSubtitleView extends ViewGroup {
     private int subtitlemanager_start_atv_tt(int region_id, int page_no, int sub_page_no, int session_id, int tag, boolean is_sub)
     {
         synchronized(lock) {
-            subtitlemanager_init(getContext()).setSubType(SUBTITLE_IOTYPE_TTX);
+            subtitlemanager_init(getContext()).setSubType(SubtitleManager.TYPE_SUBTITLE_DVB_TELETEXT);
             subtitlemanager_init(getContext()).setSubPid(region_id, session_id, tag);
             if (mSubtitleManager.open("", SUBTITLE_VBI_SOURCE)) {
                 if (!is_sub) {
@@ -335,7 +335,7 @@ public class DTVSubtitleView extends ViewGroup {
     private int subtitlemanager_start_scte27(int dmx_id, int pid)
     {
         synchronized(lock) {
-            subtitlemanager_init(getContext()).setSubType(SUBTITLE_IOTYPE_SCTE27);
+            subtitlemanager_init(getContext()).setSubType(SubtitleManager.TYPE_SUBTITLE_SCTE27);
             subtitlemanager_init(getContext()).setSubPid(pid);
             subtitlemanager_init(getContext()).open("", (dmx_id << 16)|SUBTITLE_DEMUX_SOURCE);
         }
