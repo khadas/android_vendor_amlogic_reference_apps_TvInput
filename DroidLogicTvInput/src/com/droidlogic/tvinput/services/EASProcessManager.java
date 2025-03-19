@@ -38,6 +38,7 @@ public class EASProcessManager{
     private String mCurDispNum = null;
     private String mInputId = null;
     private Uri mCurrentUri = null;
+    private String mChannelType = null;
     private EasProcessCallback mCallback;
     private TvDataBaseManager mTvDataBaseManager = null;
     private Uri easChannelUri = null;
@@ -55,8 +56,9 @@ public class EASProcessManager{
     public void SetCurInputId(String inputId) {
         mInputId = inputId;
     }
-    public void SetCurUri(Uri uri) {
+    public void SetCurUri(Uri uri, String channelType) {
         mCurrentUri = uri;
+        mChannelType = channelType;
     }
 
     public void setCallback(EasProcessCallback callback) {
@@ -112,7 +114,7 @@ public class EASProcessManager{
         channelList = mTvDataBaseManager.getChannelList(mInputId, ChannelInfo.COMMON_PROJECTION, null, null);
         if (channelList != null) {
             for (ChannelInfo singleChannel : channelList) {
-                if (singleChannel == null)
+                if (singleChannel == null || !singleChannel.getType().equals(mChannelType))
                     continue;
                 String curDispNum = singleChannel.getDisplayNumber();
                 if (DEBUG) Log.d(TAG,"getDetailsChannel,curDispNum = "+curDispNum);

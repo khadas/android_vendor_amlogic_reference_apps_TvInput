@@ -1658,6 +1658,13 @@ public class ChannelSearchActivity extends Activity implements OnClickListener, 
                     }
                     sendMessage(AUTO_START, 0, null);
                 }
+                mCountrySetting.setEnabled(false);
+                mSearchModeSetting.setEnabled(false);
+                mSearchTypeSetting.setEnabled(false);
+                mSearchChannelTypeSetting.setEnabled(false);
+                mInputChannelFrom.setEnabled(false);
+                mInputChannelTo.setEnabled(false);
+
                 break;
             /*case R.id.tune_auto:
                 if (!isAutoStarted) {

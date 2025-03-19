@@ -1197,7 +1197,7 @@ public class DTVInputService extends DroidLogicTvInputService implements TvContr
             if (mCurrentChannel != null) {
                 mEASProcessManager.SetCurDisplayNum(mCurrentChannel.getDisplayNumber());
                 mEASProcessManager.SetCurInputId(getInputId());
-                mEASProcessManager.SetCurUri(mCurrentUri);
+                mEASProcessManager.SetCurUri(mCurrentUri, mCurrentChannel.getType());
             }
         }
 
@@ -5512,7 +5512,7 @@ public class DTVInputService extends DroidLogicTvInputService implements TvContr
           if (mCurrentSession != null && mCurrentSession.mCurrentChannel != null) {
               mEASProcessManager.SetCurDisplayNum(mCurrentSession.mCurrentChannel.getDisplayNumber());
               mEASProcessManager.SetCurInputId(mCurrentSession.getInputId());
-              mEASProcessManager.SetCurUri(mCurrentSession.mCurrentUri);
+              mEASProcessManager.SetCurUri(mCurrentSession.mCurrentUri, mCurrentSession.mCurrentChannel.getType());
               mEASProcessManager.setCallback(mCallback);
               mEASProcessManager.processDetailsChannelAlert(easEvent);
           }
