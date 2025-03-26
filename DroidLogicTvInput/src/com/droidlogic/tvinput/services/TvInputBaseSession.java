@@ -249,6 +249,7 @@ public abstract class TvInputBaseSession extends TvInputService.Session implemen
             Log.d(TAG, "onSetStreamVolume volume = " + volume);
         //this function used for parental control, so HDMI source don't need it.
         if ((mDeviceId >= DroidLogicTvUtils.DEVICE_ID_HDMI1 && mDeviceId <= DroidLogicTvUtils.DEVICE_ID_HDMI4) && volume == 0.0) {
+            setParameters("hal_param_tv_mute=1");
             Log.d(TAG, "onSetStreamVolume: hdmi source.");
             return;
         }
