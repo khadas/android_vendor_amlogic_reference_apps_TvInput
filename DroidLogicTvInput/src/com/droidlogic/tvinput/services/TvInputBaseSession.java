@@ -126,6 +126,7 @@ public abstract class TvInputBaseSession extends TvInputService.Session implemen
     int mVideoHeight = 0;
     int mVideoFrameRate = 0;
     private int mOverlayViewWidth = 0;
+    private Hardware mHardware;
 
     private PlayerState mPlayerState = PlayerState.STOPPED;
 
@@ -174,6 +175,10 @@ public abstract class TvInputBaseSession extends TvInputService.Session implemen
 
     public int getDeviceId() {
         return mDeviceId;
+    }
+
+    public void setHardware(Hardware hardware) {
+        mHardware = hardware;
     }
 
     public void sendSessionMessage(int cmd) {
@@ -245,28 +250,16 @@ public abstract class TvInputBaseSession extends TvInputService.Session implemen
 
     @Override
     public void onSetStreamVolume(float volume) {
-        if (DEBUG)
-            Log.d(TAG, "onSetStreamVolume volume = " + volume);
-        //this function used for parental control, so HDMI source don't need it.
-        if ((mDeviceId >= DroidLogicTvUtils.DEVICE_ID_HDMI1 && mDeviceId <= DroidLogicTvUtils.DEVICE_ID_HDMI4) && volume == 0.0) {
-            setParameters("hal_param_tv_mute=1");
-            Log.d(TAG, "onSetStreamVolume: hdmi source.");
-            return;
+        Log.d(TAG, "onSetStreamVolume volume = " + volume + ", " + mHardware);
+        if (mHardware != null) {
+            mHardware.setStreamVolume(volume);
         }
         Message msg = mSessionHandler.obtainMessage(MSG_AUDIO_MUTE);
-        if (0.0 == volume) {
-            msg.arg1 = 0;
-        } else {
-            msg.arg1 = 1;
+        if (0.0f == volume || 1.0f == volume) {
+            msg.arg1 = Math.round(volume);
+            mSessionHandler.removeMessages(msg.what);
+            mSessionHandler.sendMessageDelayed(msg, TVINPUT_BASE_DELAY_SEND_MSG);
         }
-        mSessionHandler.removeMessages(msg.what);
-        long delay = TVINPUT_BASE_DELAY_SEND_MSG;
-        if (Utils.isGtvEnabled(mContext)
-            && mDeviceId != DroidLogicTvUtils.DEVICE_ID_ADTV
-            && mPlayerState == PlayerState.STOPPED) {
-            delay = TVINPUT_SET_AUDIO_MUTE_DELAY;
-        }
-        mSessionHandler.sendMessageDelayed(msg, TVINPUT_BASE_DELAY_SEND_MSG);
     }
 
     @Override
@@ -436,7 +429,6 @@ public abstract class TvInputBaseSession extends TvInputService.Session implemen
 
     private void setAudiodMute(boolean mute) {
         Log.d(TAG, "setAudiodMute="+mute);
-        setParameters("hal_param_tv_mute=" + (mute ? 1 : 0));
         if (getDeviceId() == DroidLogicTvUtils.DEVICE_ID_ADTV) {
             mTvControlManager.SetAudioMute(mute ? 1 : 0);
         }

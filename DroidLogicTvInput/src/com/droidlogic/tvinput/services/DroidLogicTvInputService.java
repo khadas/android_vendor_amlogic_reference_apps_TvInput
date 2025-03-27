@@ -283,6 +283,9 @@ public abstract class DroidLogicTvInputService extends TvInputService implements
         if (mHardware != null) {
             mHardware.setStreamVolume(1.0f);
         }
+        if (mSession != null) {
+            mSession.setHardware(mHardware);
+        }
         Log.d(TAG, "acquireHardware mDeviceId="+mDeviceId+",  mCurrentInputId="+mCurrentInputId+", mHardware: " + mHardware);
     }
 
