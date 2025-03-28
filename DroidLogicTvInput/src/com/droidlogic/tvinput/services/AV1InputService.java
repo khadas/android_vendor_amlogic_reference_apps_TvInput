@@ -433,7 +433,9 @@ public class AV1InputService extends DroidLogicTvInputService {
         public void notifyContentAllowed() {
             Log.d(TAG, "notifyContentAllowed: " + mSubtitleEnabled + ", signalFmt: " + signalFmt);
             super.notifyContentAllowed();
-            startSubtitleAutoAnalog();
+            if (mSubtitleEnabled) {
+                startSubtitleAutoAnalog();
+            }
         }
 
         public void notifyContentBlocked(final TvContentRating rating) {
@@ -446,6 +448,7 @@ public class AV1InputService extends DroidLogicTvInputService {
                 stop_teletext();
             } else if (signalFmt == SIGNAL_NTSC_FMT) {
                 stopSubtitle();
+                startSubtitleCCBackground();
             }
         }
 
@@ -660,14 +663,17 @@ public class AV1InputService extends DroidLogicTvInputService {
                 if (mHandler != null) {
                     mHandler.removeMessages(MSG_CAPTION_SWITCH_SUBTITLE_ONOFF);
                 }
-                stopSubtitle();
                 ChannelInfo.Subtitle subtitle = parseSubtitleIdString(trackId);
                 if (subtitle == null) {
                     index = -2;
-                    mCurrentSubtitle = null;
+                    if (mCurrentSubtitle != null) {
+                        mCurrentSubtitle = null;
+                        enableSubtitleShow(false);
+                    }
                 } else {
                     index = subtitle.id;
                     mCurrentSubtitle = subtitle;
+                    stopSubtitle();
                     startSubtitle();
                 }
                 CustomerOps.getInstance(mContext).saveAvClosedCaptionIndex(index);
@@ -1121,16 +1127,13 @@ public class AV1InputService extends DroidLogicTvInputService {
 
 
         protected String startSubtitleAutoAnalog() {
-            Log.d(TAG, "start Subtitle AutoAnalog");
+            Log.d(TAG, "start Subtitle AutoAnalog, mSubtitleEnabled = " + mSubtitleEnabled);
             String ret = null;
 
             if (mSubtitleView == null) {
                 Log.d(TAG, "subtitle view current channel is null");
                 return null;
             }
-
-            if (!mSubtitleEnabled)
-                return null;
 
             if (signalFmt == SIGNAL_NTSC_FMT) {
                 Log.d(TAG, "mCurrentCCStyle:" + mCurrentCCStyle);
@@ -1141,17 +1144,19 @@ public class AV1InputService extends DroidLogicTvInputService {
                     temp = ccPrefer > 0 ? ccPrefer : ChannelInfo.Subtitle.CC_CAPTION_VCHIP_ONLY;//parse xds vchip only
                 }
                 mSubtitleView.stop();
-                if (mCurrentSubtitle != null) {
-                    Log.d(TAG, "subtitle pid = " + mCurrentSubtitle.mPid);
-                    trackPid = mCurrentSubtitle.mPid;
-                } else {
-                    int trackIndex = CustomerOps.getInstance(mContext).getAvClosedCaptionIndex();
-                    if (trackIndex >= 0
-                        && mCurrentSubtitles != null
-                        && (mCurrentSubtitles.size() > trackIndex)
-                        && mCurrentSubtitles.get(trackIndex) != null) {
-                        mCurrentSubtitle = mCurrentSubtitles.get(trackIndex);
+                if (mSubtitleEnabled) {
+                    if (mCurrentSubtitle != null) {
+                        Log.d(TAG, "subtitle pid = " + mCurrentSubtitle.mPid);
                         trackPid = mCurrentSubtitle.mPid;
+                    } else {
+                        int trackIndex = CustomerOps.getInstance(mContext).getAvClosedCaptionIndex();
+                        if (trackIndex >= 0
+                            && mCurrentSubtitles != null
+                            && (mCurrentSubtitles.size() > trackIndex)
+                            && mCurrentSubtitles.get(trackIndex) != null) {
+                            mCurrentSubtitle = mCurrentSubtitles.get(trackIndex);
+                            trackPid = mCurrentSubtitle.mPid;
+                        }
                     }
                 }
                 if (trackPid != -1) {
@@ -1168,7 +1173,7 @@ public class AV1InputService extends DroidLogicTvInputService {
                 mSubtitleView.startSub();
 
             } else if (signalFmt == SIGNAL_PAL_FMT) {
-                if (teletext_switch) {
+                if (teletext_switch && mSubtitleEnabled) {
                     Log.d(TAG, "SIGNAL_PAL_FMT startSubtitleAutoAnalog");
                     start_teletext();
                 }
@@ -1249,10 +1254,11 @@ public class AV1InputService extends DroidLogicTvInputService {
                                             if (mCurrentSubtitle == null) {
                                                 trackId = startSubtitleAutoAnalog();
                                             } else {
+                                                enableSubtitleShow(true);
                                                 trackId = generateSubtitleIdString(mCurrentSubtitle);
                                             }
                                         } else {
-                                            stopSubtitle();
+                                            enableSubtitleShow(false);
                                         }
                                         notifyTrackSelected(TvTrackInfo.TYPE_SUBTITLE, trackId);
                                     }
