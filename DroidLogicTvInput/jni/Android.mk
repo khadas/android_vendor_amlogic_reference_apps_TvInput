@@ -45,6 +45,7 @@ LOCAL_SRC_FILES := DTVEpgScanner.c
 LOCAL_ARM_MODE := arm
 LOCAL_C_INCLUDES := \
 	external/sqlite/dist \
+	external/sqlite/dist/sqlite-default \
 	external/skia/include\
 	external/skia/include/core \
 	external/skia/include/config \
