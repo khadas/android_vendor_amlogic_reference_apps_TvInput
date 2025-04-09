@@ -1277,6 +1277,9 @@ public class DTVInputService extends DroidLogicTvInputService implements TvContr
                 }
                 isPlayingATVInDTVMode = signalType == DroidLogicTvUtils.SIG_INFO_TYPE_ATV;
                 if (mSurface != null && needResetSurface) {
+                    if (mHardware != null) {
+                        mHardware.setSurface(null, null);
+                    }
                     setSurfaceInService(mSurface, this);
                 }
             }
