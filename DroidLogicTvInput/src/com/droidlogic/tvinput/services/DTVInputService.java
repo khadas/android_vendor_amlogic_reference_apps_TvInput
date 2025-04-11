@@ -586,6 +586,7 @@ public class DTVInputService extends DroidLogicTvInputService implements TvContr
         protected final static int AD_VOLUME_DEF = 100;
         protected int mAudioADMixingLevel = -1;
         protected int mAudioADVolume = -1;
+        protected int maudioAddr = -1;
 
         protected String mDtvType = TvContract.Channels.TYPE_DTMB;
 
@@ -606,7 +607,6 @@ public class DTVInputService extends DroidLogicTvInputService implements TvContr
         private boolean mIsSessionReleasing = false;
         private int mVideoUnavailableReason = TvInputManager.VIDEO_UNAVAILABLE_REASON_UNKNOWN - 1;
         private Rrt5DataBaseManager mRrt5DataBaseManager = null;
-
         protected DTVSessionImpl(Context context, String inputId, int deviceId) {
             super(context, inputId, deviceId);
             if (DEBUG) Log.d(TAG, "create:" + this);
@@ -622,6 +622,8 @@ public class DTVInputService extends DroidLogicTvInputService implements TvContr
             mCurrentSubtitles = null;
             mCurrentAudios = null;
             mCurrentUri = null;
+            // 100 is offset defined same with tv_hal.
+            maudioAddr = 100 + deviceId;
             initWorkThread();
 
             initOverlayView(R.layout.layout_overlay);
@@ -1158,7 +1160,8 @@ public class DTVInputService extends DroidLogicTvInputService implements TvContr
                         .append(",\"v\":{\"pid\":"+0+",\"fmt\":"+-1+"}")
                         .append(",\"a\":{\"pid\":"+0+",\"fmt\":"+-1+",\"AudComp\":"+0+"}")
                         .append(",\"p\":{\"pid\":"+0+"}")
-                        .append(",\"para\":{"+"\"disableTimeShifting\":1"+"}")
+                        .append(",\"para\":{"+"\"disableTimeShifting\":1")
+                        .append(",\"audioAddr\":" + maudioAddr + "}")
                         .append("}");
                     mTvControlManager.startPlay("atsc", param.toString());
                 }
@@ -4980,6 +4983,7 @@ public class DTVInputService extends DroidLogicTvInputService implements TvContr
                     .append(",\"para\":{")
                         .append("\"mode\":1")
                         .append(",\"file\":"+"\""+getRecordingPath(mRecordingId)+"\"")
+                        .append(",\"audioAddr\":" + maudioAddr)
                     .append("}")
                 .append("}");
             mTvControlManager.startPlay("atsc", param.toString());

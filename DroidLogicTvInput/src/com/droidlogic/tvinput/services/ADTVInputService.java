@@ -206,6 +206,7 @@ public class ADTVInputService extends DTVInputService {
                             .append(",\"subpid\":{" + subPidString)
                             .append("},\"subcnt\":" + subCount)
                             .append(",\"as\":" + as.toString())
+                            .append(",\"audioAddr\":" + maudioAddr)
                             .append("}}");
                     Log.d(TAG, "playProgram adtvparam: " + param.toString());
                     /* Set ad audio first if available then start playback */
