@@ -728,6 +728,16 @@ public class DTVInputService extends DroidLogicTvInputService implements TvContr
         }
 
         @Override
+        protected boolean retune() {
+            Log.d(TAG, "ADTV retune");
+            super.retune();
+            if (mCurrentChannelUri != null) {
+                switchToSourceInput(mCurrentChannelUri);
+            }
+            return true;
+        }
+
+        @Override
         public void doAppPrivateCmd(String action, Bundle bundle) {
             if (TextUtils.equals(DroidLogicTvUtils.ACTION_STOP_TV, action)) {
                 if (mHardware != null) {

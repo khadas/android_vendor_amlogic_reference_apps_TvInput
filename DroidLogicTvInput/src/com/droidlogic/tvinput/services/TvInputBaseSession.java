@@ -59,7 +59,7 @@ import com.droidlogic.tvinput.Utils;
 import com.droidlogic.tvinput.widget.DroidLogicOverlayView;
 
 public abstract class TvInputBaseSession extends TvInputService.Session implements Handler.Callback,
-    SystemControlEvent.HdrInfoListener {
+    SystemControlEvent.HdrInfoListener, TvControlManager.TvserverRestartListener {
     private static final boolean DEBUG = true;
     private static final String TAG = "TvInputBaseSession";
 
@@ -150,6 +150,7 @@ public abstract class TvInputBaseSession extends TvInputService.Session implemen
         mDroidAudioManager = DroidAudioManager.getInstance(mContext);
         mAudioManager = (AudioManager) mContext.getSystemService(Context.AUDIO_SERVICE);
         mTvControlManager = TvControlManager.getInstance();
+        mTvControlManager.setTvserverRestartListener(this);
         mSessionHandler = new Handler(context.getMainLooper(), this);
         mTvInputManager = (TvInputManager)mContext.getSystemService(Context.TV_INPUT_SERVICE);
         mDroidLogicHdmiCecManager = DroidLogicHdmiCecManager.getInstance(mContext);
@@ -914,5 +915,18 @@ public abstract class TvInputBaseSession extends TvInputService.Session implemen
             }
         }
         return false;
+    }
+
+    protected boolean retune() {
+        int source = getDeviceId();
+        Log.d(TAG, "retune source " + source);
+        mTvControlManager.StartTv();
+        mTvControlManager.SetSourceInput(TvControlManager.SourceInput.fromInt(source));
+        return true;
+    }
+
+    @Override
+    public void onTvserverRestart() {
+        retune();
     }
 }
