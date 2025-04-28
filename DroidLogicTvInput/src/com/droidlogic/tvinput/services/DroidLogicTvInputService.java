@@ -296,6 +296,9 @@ public abstract class DroidLogicTvInputService extends TvInputService implements
             mHardware = null;
             mConfigs = null;
         }
+        if (mSession != null) {
+            mSession.setHardware(null);
+        }
     }
 
     /**
