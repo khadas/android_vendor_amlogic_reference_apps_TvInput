@@ -866,6 +866,18 @@ public class DTVInputService extends DroidLogicTvInputService implements TvContr
                 }
                 mTvControlManager.request("ADTV.unblockContent", "");
                 mIsChannelBlocked = false;
+            } else if ("ResetDefaultAudioStream".equals(action)) {
+                if (mCurrentChannel != null && !mCurrentAudios.isEmpty()) {
+                    //Set to -1 first, and then get the default audio track index
+                    mCurrentChannel.setAudioTrackIndex(-1);
+                    int index = getAudioAuto(mCurrentChannel);
+                    if (!audioADAutoStart || !tryStartAudioADMainMix(mCurrentChannel, index)) {
+                        String audioTrackId = generateAudioIdString(mCurrentAudios.get(index));
+                        onSelectTrack(TvTrackInfo.TYPE_AUDIO, audioTrackId);
+                    }
+                }
+            } else {
+                Log.d(TAG, "doAppPrivateCmd: nonsupport action:" + action);
             }
         }
 
@@ -1033,7 +1045,7 @@ public class DTVInputService extends DroidLogicTvInputService implements TvContr
                                     }
                                     break;
                                 case MSG_START_AUDIO_AD_MAIN_MIX:
-                                    startAudioADMainMix((ChannelInfo) msg.obj, msg.arg1);
+                                    tryStartAudioADMainMix((ChannelInfo) msg.obj, msg.arg1);
                                     break;
                                 case MSG_GET_SIGNAL_STRENGTH:
                                     if (mCurrentChannel == null || !mCurrentChannel.isDigitalChannel()) {
@@ -2760,8 +2772,8 @@ public class DTVInputService extends DroidLogicTvInputService implements TvContr
                     }
                 }
                 if (!"none".equals(secondaryLanguage)) {
-                    if (TextUtils.equals(a.mLang, secondaryLanguage)) {
-                    secondId = a.id;
+                    if (TextUtils.equals(a.mLang, secondaryLanguage) && secondId == -1) {
+                        secondId = a.id;
                     }
                 }
             }
@@ -3522,7 +3534,7 @@ public class DTVInputService extends DroidLogicTvInputService implements TvContr
             startAudioAD(channelInfo, ((idxs == null)? -1 : idxs[0]));
         }
 
-        protected void startAudioADMainMix(ChannelInfo channelInfo, int mainAudioTrackIndex) {
+        protected boolean tryStartAudioADMainMix(ChannelInfo channelInfo, int mainAudioTrackIndex) {
             //get realtime mix level
             mAudioADMixingLevel = DataProviderManager.getIntValue(mContext, DroidLogicTvUtils.TV_KEY_AD_MIX, AD_MIXING_LEVEL_DEF);
             audioADAutoStart = (DataProviderManager.getIntValue(mContext, DroidLogicTvUtils.TV_KEY_AD_SWITCH, 0) != 0);
@@ -3540,7 +3552,7 @@ public class DTVInputService extends DroidLogicTvInputService implements TvContr
             }
 
             if (!audioADAutoStart || channelInfo == null || mainAudioTrackIndex < 0)
-                return ;
+                return false;
 
             int[] adList = DroidLogicTvUtils.getAudioADTracks(mCurrentChannel, 0);//get first ad
             int firstAdTrackIndex = -1;
@@ -3579,12 +3591,6 @@ public class DTVInputService extends DroidLogicTvInputService implements TvContr
                 }
             }
             if (main != null && ad != null) {
-                if (findAdTrackIndex == mainAudioTrackIndex) {
-                    //handleAdtvAudioEvent(DroidAudioManager.DROID_AUDIO_CMD_AD_MIX_SUPPORT, 1, 0);
-                    //handleAdtvAudioEvent(DroidAudioManager.DROID_AUDIO_CMD_AD_MIX_LEVEL, mAudioADMixingLevel, 0);
-                } else {
-                    //handleAdtvAudioEvent(DroidAudioManager.DROID_AUDIO_CMD_AD_MIX_SUPPORT, 0, 0);
-                }
                 startAudioAD(channelInfo, findAdTrackIndex);
                 mTvControlManager.DtvSwitchAudioTrack(main.mPid, main.mFormat, 0);
                 mHandler.obtainMessage(MSG_MIX_AD_MAIN, 1, 0).sendToTarget();
@@ -3598,9 +3604,11 @@ public class DTVInputService extends DroidLogicTvInputService implements TvContr
                 }
 
                 if (DEBUG) Log.d(TAG, " startAudioADMainMix find ad and main audio");
+                return true;
             } else {
                 //handleAdtvAudioEvent(DroidAudioManager.DROID_AUDIO_CMD_AD_MIX_SUPPORT, 0, 0);
                 if (DEBUG) Log.d(TAG, " startAudioADMainMix not find ad and main audio");
+                return false;
             }
         }
 

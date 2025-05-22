@@ -35,7 +35,6 @@ import android.util.Log;
 import android.view.View;
 import android.database.ContentObserver;
 
-import com.droidlogic.tvinput.Utils;
 import com.droidlogic.tvinput.customer.CustomerOps;
 
 import com.droidlogic.app.tv.TvDataBaseManager;
@@ -53,9 +52,7 @@ import com.droidlogic.app.SystemControlManager;
 
 import java.util.HashSet;
 import java.util.Set;
-import java.util.Map;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Arrays;
 
@@ -63,7 +60,7 @@ import com.droidlogic.app.tv.TvControlManager;
 
 import java.util.HashMap;
 import java.util.Map;
-import android.net.Uri;
+
 import android.view.Surface;
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -395,7 +392,7 @@ public class ADTVInputService extends DTVInputService {
                         if (adTrackIndex == -1) {
                             startAudioADByMain(mCurrentChannel, getAudioAuto(mCurrentChannel));
                         } else {
-                            startAudioADMainMix(mCurrentChannel, getAudioAuto(mCurrentChannel));
+                            tryStartAudioADMainMix(mCurrentChannel, getAudioAuto(mCurrentChannel));
                         }
                         return;
                     }
@@ -423,7 +420,7 @@ public class ADTVInputService extends DTVInputService {
                 mAudioADVolume = bundle.getInt(DroidLogicTvUtils.PARA_VALUE1);
                 mHandler.obtainMessage(MSG_MIX_AD_SET_VOLUME, mAudioADVolume, 0).sendToTarget();
             } else {
-                Log.d(TAG, "doAppPrivateCmd: nonsupport action:" + action);
+                super.doAppPrivateCmd(action, bundle);
             }
         }
     }
