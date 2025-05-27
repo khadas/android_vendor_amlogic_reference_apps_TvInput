@@ -13,25 +13,25 @@ import android.app.Service;
 import android.content.BroadcastReceiver;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.os.AsyncTask;
+import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Binder;
 import android.os.Message;
+import android.os.RemoteCallbackList;
+import android.os.RemoteException;
 import android.util.Log;
 import android.content.Context;
 import android.widget.Toast;
 import android.text.TextUtils;
 import android.content.ComponentName;
 import android.app.ActivityManager;
-import org.json.JSONObject;
-import org.json.JSONException;
-import com.droidlogic.app.tv.TvControlManager;
-import com.droidlogic.app.tv.TvScanConfig;
-import com.droidlogic.app.tv.DroidLogicTvUtils;
-import com.droidlogic.app.tv.TvInSignalInfo;
-import com.droidlogic.app.SystemControlManager;
 import android.provider.Settings;
 import android.os.PowerManager;
+import android.media.tv.TvInputInfo;
+import android.media.tv.TvInputManager;
+import android.media.tv.TvContract;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -39,31 +39,29 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.OutputStreamWriter;
 import java.io.Writer;
-import java.net.Socket;
 import java.net.InetAddress;
+import java.net.ServerSocket;
+import java.net.Socket;
 import java.util.concurrent.Callable;
-import android.os.AsyncTask;
-
-
+import java.util.Iterator;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
-import android.os.RemoteCallbackList;
-import android.os.RemoteException;
-import java.net.ServerSocket;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
+import org.json.JSONObject;
+import org.json.JSONException;
 
-import android.media.tv.TvInputInfo;
-import android.media.tv.TvInputManager;
+import com.droidlogic.app.DroidPqManager;
+import com.droidlogic.app.tv.TvControlManager;
+import com.droidlogic.app.tv.TvScanConfig;
+import com.droidlogic.app.tv.DroidLogicTvUtils;
+import com.droidlogic.app.tv.TvInSignalInfo;
+import com.droidlogic.app.SystemControlManager;
 import com.droidlogic.tvinput.settings.OptionUiManagerT;
-import com.droidlogic.tvinput.services.TvInputBaseSession;
-//import vendor.amlogic.hardware.tvserver.V1_0.FreqList;
 import vendor.amlogic.hardware.tvserver.FreqList;
-import android.media.tv.TvContract;
-import java.util.Iterator;
 
 public class TvTestService extends Service {
     private static final String TAG = "TvTestService";
@@ -939,12 +937,11 @@ public class TvTestService extends Service {
 
                 Settings.System.putInt(getContentResolver(), DroidLogicTvUtils.TV_CURRENT_DEVICE_ID,
                         DroidLogicTvUtils.getHardwareDeviceId(input));
-                if (INPUT_ID_DTVKITSOURCE.equals(input.getId())) {//DTVKIT SOURCE
-                    Log.d(TAG, "DtvKit source");
-                    mSystemControlManager.SetDtvKitSourceEnable(1);
+                boolean isDtvkitSource = INPUT_ID_DTVKITSOURCE.equals(input.getId());
+                if (Build.VERSION.SDK_INT > Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                    DroidPqManager.getInstance(mContext).setDtvKitSourceEnable(isDtvkitSource);
                 } else {
-                    Log.d(TAG, "Not DtvKit source");
-                    mSystemControlManager.SetDtvKitSourceEnable(0);
+                    mSystemControlManager.SetDtvKitSourceEnable(isDtvkitSource ? 1 : 0);
                 }
                 boolean isActivityTop = isActivityTop(LIVETV_CLASSNAME, this);
                 if (isActivityTop) {
