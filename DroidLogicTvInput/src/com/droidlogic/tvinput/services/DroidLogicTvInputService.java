@@ -84,7 +84,7 @@ public abstract class DroidLogicTvInputService extends TvInputService implements
         TvInSignalInfo.SigInfoChangeListener, TvControlManager.StorDBEventListener,
         TvControlManager.ScanningFrameStableListener, TvControlManager.StatusSourceConnectListener,
         TvControlManager.QmsEventListener {
-    private static final String TAG = DroidLogicTvInputService.class.getSimpleName();
+    protected final String TAG = getClass().getSimpleName();
     private static final boolean DEBUG = Log.isLoggable("HDMI", Log.DEBUG);
 
     private SparseArray<TvInputInfo> mInfoList = new SparseArray<>();
@@ -1370,7 +1370,7 @@ public abstract class DroidLogicTvInputService extends TvInputService implements
         return savedInputId == null ? NON_EXTERNAL_INPUT : savedInputId;
     }
 
-    private static void exitInput(Context context) {
+    private void exitInput(Context context) {
         if (context == null) {
             return;
         }

@@ -63,7 +63,7 @@ import com.droidlogic.tvinput.widget.DroidLogicOverlayView;
 public abstract class TvInputBaseSession extends TvInputService.Session implements Handler.Callback,
     SystemControlEvent.HdrInfoListener, TvControlManager.TvserverRestartListener, DroidPqManager.HdrInfoListener {
     private static final boolean DEBUG = true;
-    private static final String TAG = "TvInputBaseSession";
+    protected final String TAG = getClass().getSimpleName();
 
     private static final String EXTRA_KEY_VIDEO_HDR_INFO_INDICATION = "video_hdr_info_indication";
     private static final String EXTRA_KEY_SURROUND_SOUND_INFO_INDICATION = "surround_sound_info_indication";
