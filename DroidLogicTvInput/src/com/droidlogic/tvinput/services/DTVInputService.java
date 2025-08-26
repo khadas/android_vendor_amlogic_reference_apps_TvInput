@@ -2384,6 +2384,7 @@ public class DTVInputService extends DroidLogicTvInputService implements TvContr
                         .setAudioChannelCount(2)
                         .setDescription(description)
                         .setAudioDescription(isAd)
+                        .setEncoding(getAudioFormat(a.mFormat))
                         .setExtra(bundle)
                         .build();
                 tracks.add(AudioTrack);
@@ -2396,6 +2397,46 @@ public class DTVInputService extends DroidLogicTvInputService implements TvContr
             if (auto >= 0)
                 return generateAudioIdString(mCurrentAudios.get(auto));
 
+            return null;
+        }
+
+        public String getAudioFormat(int fmt){
+            Map<Integer, String> audioformat = new HashMap<Integer, String>();
+            audioformat.put(0, "MPEG");
+            audioformat.put(1, "PCM_S16LE");
+            audioformat.put(2, "AAC");
+            audioformat.put(3, "AC3");
+            audioformat.put(4, "ALAW");
+            audioformat.put(5, "MULAW");
+            audioformat.put(6, "DTS");
+            audioformat.put(7, "PCM_S16BE");
+            audioformat.put(8, "FLAC");
+            audioformat.put(9, "COOK");
+            audioformat.put(10, "PCM_U8");
+            audioformat.put(11, "ADPCM");
+            audioformat.put(12, "AMR");
+            audioformat.put(13, "RAAC");
+            audioformat.put(14, "WMA");
+            audioformat.put(15, "WMAPRO");
+            audioformat.put(16, "PCM_BLURAY");
+            audioformat.put(17, "ALAC");
+            audioformat.put(18, "VORBIS");
+            audioformat.put(19, "AAC_LATM");
+            audioformat.put(20, "APE");
+            audioformat.put(21, "EAC3");
+            audioformat.put(22, "PCM_WIFIDISPLAY");
+            audioformat.put(23, "DRA");
+            audioformat.put(24, "SIPR");
+            audioformat.put(25, "TRUEHD");
+            audioformat.put(26, "MPEG1");
+            audioformat.put(27, "MPEG2");
+            audioformat.put(28, "WMAVOI");
+            audioformat.put(29, "AC4");
+            audioformat.put(30, "OPUS");
+            audioformat.put(31, "UNSUPPORT");
+            if (audioformat.containsKey(fmt)) {
+                return audioformat.get(fmt);
+            }
             return null;
         }
 
