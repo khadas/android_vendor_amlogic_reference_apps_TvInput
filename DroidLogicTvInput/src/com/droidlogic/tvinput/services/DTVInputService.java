@@ -1469,15 +1469,15 @@ public class DTVInputService extends DroidLogicTvInputService implements TvContr
             if (DEBUG) Log.d(TAG, "isBlockNoRatingEnable:"+isBlockNoRatingEnable+",isUnlockCurrent_NR:"+isUnlockCurrent_NR);
             //add for no-rating block
             boolean isParentControlEnabled = mTvInputManager.isParentalControlsEnabled();
-            TvContentRating ratings[] = getContentRatingsOfCurrentProgram(channelInfo);
+            TvContentRating[] ratings = getContentRatingsOfCurrentProgram(channelInfo);
             if (ratings == null && isBlockNoRatingEnable && !isUnlockCurrent_NR)
                 needChannelBlock = true;
 
             if (DEBUG) Log.d(TAG, "needChannelBlock:"+needChannelBlock);
             needChannelBlock = isParentControlEnabled & needChannelBlock;
             if (DEBUG) Log.d(TAG, "updated needChannelBlock:"+needChannelBlock);
-            if (isTvPlaying && (mChannelBlocked != -1) && (mChannelBlocked == 1) == needChannelBlock
-                    && (!needChannelBlock || (needChannelBlock && contentRating != null && contentRating.equals(mLastBlockedRating))))
+            if (isTvPlaying && mChannelBlocked != -1 && (mChannelBlocked == 1) == needChannelBlock
+                    && (!needChannelBlock || contentRating != null && contentRating.equals(mLastBlockedRating)))
                 //if(!isBlockNoRatingEnable)
                 return;
 
@@ -2185,6 +2185,7 @@ public class DTVInputService extends DroidLogicTvInputService implements TvContr
                 }
             }
             super.notifyVideoAvailable();
+            mChannelBlocked = -1; //restore default
             mVideoUnavailableReason = TvInputManager.VIDEO_UNAVAILABLE_REASON_UNKNOWN - 1;
 
             enableSubtitleShow(true);

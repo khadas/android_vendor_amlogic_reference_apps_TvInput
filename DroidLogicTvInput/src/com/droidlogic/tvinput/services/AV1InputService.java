@@ -414,7 +414,7 @@ public class AV1InputService extends DroidLogicTvInputService {
                 notifyTrackSelected(TvTrackInfo.TYPE_SUBTITLE, trackId);
             }
             needRestartCC = true;
-
+            mChannelBlocked = -1; //restore default
             if (mSubtitleView != null) {
                 mSubtitleView.setVisible(is_subtitle_enable);
             }
@@ -437,6 +437,7 @@ public class AV1InputService extends DroidLogicTvInputService {
         public void notifyContentAllowed() {
             Log.d(TAG, "notifyContentAllowed: " + mSubtitleEnabled + ", signalFmt: " + signalFmt);
             super.notifyContentAllowed();
+            mTvControlManager.request("ADTV.UnblockCurrentChannel", "");
             if (mSubtitleEnabled) {
                 startSubtitleAutoAnalog();
             }
@@ -445,6 +446,7 @@ public class AV1InputService extends DroidLogicTvInputService {
         public void notifyContentBlocked(final TvContentRating rating) {
             Log.d(TAG, "notifyContentBlocked: " + mSubtitleEnabled + ", signalFmt: " + signalFmt);
             super.notifyContentBlocked(rating);
+            mTvControlManager.request("ADTV.BlockCurrentChannel", "");
             if (!mSubtitleEnabled) {
                 return;
             }
@@ -834,13 +836,12 @@ public class AV1InputService extends DroidLogicTvInputService {
             needChannelBlock = isParentControlEnabled & needChannelBlock;
             Log.d(TAG, "updated needChannelBlock:"+needChannelBlock);
 
-            if ((mChannelBlocked != -1) && (mChannelBlocked == 1) == needChannelBlock
-                    && (!needChannelBlock || (needChannelBlock && contentRating != null && contentRating.equals(mLastBlockedRating))))
+            if (mChannelBlocked != -1 && (mChannelBlocked == 1) == needChannelBlock
+                    && (!needChannelBlock || contentRating != null && contentRating.equals(mLastBlockedRating)))
                 return;
 
             mChannelBlocked = (needChannelBlock ? 1 : 0);
             if (needChannelBlock) {
-                mTvControlManager.request("ADTV.BlockCurrentChannel", "");
                 if (contentRating != null) {
                     Log.d(TAG, "notifyBlock:"+contentRating.flattenToString());
                     if (Utils.isGtvEnabled(mContext)) {
@@ -857,8 +858,7 @@ public class AV1InputService extends DroidLogicTvInputService {
                 mLastBlockedRating = contentRating;
             } else {
                 synchronized(mLock) {
-                   // if (mCurrentChannel != null) {
-                        mTvControlManager.request("ADTV.UnblockCurrentChannel", "");
+                   // if (mCurrentChannel != null)
                         playProgram(mCurrentChannel);
                         Log.d(TAG, "notifyAllowed");
                         notifyContentAllowed();
