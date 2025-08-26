@@ -1011,11 +1011,9 @@ public class DTVInputService extends DroidLogicTvInputService implements TvContr
                                     handleAdtvAudioEvent(DroidAudioManager.DROID_AUDIO_CMD_AD_SET_VOLUME, msg.arg1, 0);
                                     break;
                                 case MSG_UPDATE_VIDEO_RESOLUTION:
-                                    //Log.d(TAG,"receive MSG_UPDATE_VIDEO_RESOLUTION");
-                                    String new_frame_count =  mSystemControlManager.readSysFs("/sys/module/aml_media/parameters/new_frame_count");
                                     String height = mSystemControlManager.readSysFs("/sys/class/video/frame_height");
-                                    if (TextUtils.isEmpty(new_frame_count) || Integer.parseInt(new_frame_count) == 0 || Utils.isVideoHeightInValid(height)) {
-                                        mHandler.sendEmptyMessageDelayed(MSG_UPDATE_VIDEO_RESOLUTION, 500);
+                                    if (Utils.isVideoHeightInValid(height)) {
+                                        mHandler.sendEmptyMessageDelayed(MSG_UPDATE_VIDEO_RESOLUTION, 1000);
                                         break;
                                     }
                                     String pi = mSystemControlManager.readSysFs("/sys/class/video/frame_original_format");
@@ -1947,7 +1945,7 @@ public class DTVInputService extends DroidLogicTvInputService implements TvContr
                 case TvControlManager.EVENT_AV_VIDEO_AVAILABLE:
                     notifyVideoAvailable();
                     if (mHandler != null) {
-                        mHandler.sendEmptyMessageDelayed(MSG_UPDATE_VIDEO_RESOLUTION, 200);
+                        mHandler.sendEmptyMessageDelayed(MSG_UPDATE_VIDEO_RESOLUTION, 1000);
                     }
                     // TODO: audioinfo only for test here, should be used by app
 //                    TvControlManager.AudioFormatInfo audioInfo = mTvControlManager.DtvGetAudioFormatInfo();
