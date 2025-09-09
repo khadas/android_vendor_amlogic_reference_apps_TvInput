@@ -202,8 +202,8 @@ public class DTVInputService extends DroidLogicTvInputService implements TvContr
     private boolean pal_teletext = false;
     private boolean isEasTextChannged = false;
 
-    private int player_instance_id = 0;
-    private int sync_instance_id = 0;
+    private int player_instance_id = -1;
+    private int sync_instance_id = -1;
 
     protected DTVSessionImpl mCurrentSession;
     protected int id = 0;
