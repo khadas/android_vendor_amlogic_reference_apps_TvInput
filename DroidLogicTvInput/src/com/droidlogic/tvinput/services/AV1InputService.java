@@ -83,6 +83,7 @@ public class AV1InputService extends DroidLogicTvInputService {
     protected static final int SIGNAL_PAL_FMT = 0;
     protected static final int SIGNAL_NTSC_FMT = 1;
     protected static final int SIGNAL_NOT_KNOWN = 2;
+    protected static final int SIGNAL_SECAM_FMT = 3;
 
     protected static final int DTV_CC_STYLE_WHITE_ON_BLACK = 0;
     protected static final int DTV_CC_STYLE_BLACK_ON_WHITE = 1;
@@ -213,6 +214,9 @@ public class AV1InputService extends DroidLogicTvInputService {
             signal_info.sigFmt == TvInSignalInfo.SignalFmt.TVIN_SIG_FMT_CVBS_PAL_60 ||
             signal_info.sigFmt == TvInSignalInfo.SignalFmt.TVIN_SIG_FMT_CVBS_PAL_M) {
             return SIGNAL_NTSC_FMT;
+        }
+        else if (signal_info.sigFmt == TvInSignalInfo.SignalFmt.TVIN_SIG_FMT_CVBS_SECAM) {
+            return SIGNAL_SECAM_FMT;
         }
         else {
             return SIGNAL_NOT_KNOWN;
@@ -425,7 +429,7 @@ public class AV1InputService extends DroidLogicTvInputService {
                 }
                 mSubtitleView.setVisible(false);
             }
-            if (signalFmt == SIGNAL_PAL_FMT) {
+            if (signalFmt == SIGNAL_PAL_FMT || signalFmt == SIGNAL_SECAM_FMT) {
                 stop_teletext();
             }
         }
@@ -444,7 +448,7 @@ public class AV1InputService extends DroidLogicTvInputService {
             if (!mSubtitleEnabled) {
                 return;
             }
-            if (signalFmt == SIGNAL_PAL_FMT) {
+            if (signalFmt == SIGNAL_PAL_FMT || signalFmt == SIGNAL_SECAM_FMT) {
                 stop_teletext();
             } else if (signalFmt == SIGNAL_NTSC_FMT) {
                 stopSubtitle();
@@ -919,7 +923,7 @@ public class AV1InputService extends DroidLogicTvInputService {
 
         @Override
         public boolean onKeyUp(int keyCode, KeyEvent event) {
-            if (signalFmt != SIGNAL_PAL_FMT)
+            if (signalFmt != SIGNAL_PAL_FMT && signalFmt != SIGNAL_SECAM_FMT)
                 return super.onKeyUp(keyCode, event);
             else {
                 switch (keyCode) {
@@ -1172,7 +1176,7 @@ public class AV1InputService extends DroidLogicTvInputService {
                 enableSubtitleShow(true);
                 mSubtitleView.startSub();
 
-            } else if (signalFmt == SIGNAL_PAL_FMT) {
+            } else if (signalFmt == SIGNAL_PAL_FMT || signalFmt == SIGNAL_SECAM_FMT) {
                 if (teletext_switch && mSubtitleEnabled) {
                     Log.d(TAG, "SIGNAL_PAL_FMT startSubtitleAutoAnalog");
                     start_teletext();
@@ -1411,7 +1415,7 @@ public class AV1InputService extends DroidLogicTvInputService {
                             count++);
                     mCurrentSubtitles.add(s);
                 }
-            } else if (signalFmt == SIGNAL_PAL_FMT){
+            } else if (signalFmt == SIGNAL_PAL_FMT || signalFmt == SIGNAL_SECAM_FMT){
                 Log.e(TAG, "SIGNAL_PAL_FMT prepare teletext");
                 if (!Utils.isGtvEnabled(mContext)) {
                     prepareTeletext(mCurrentSubtitles);
