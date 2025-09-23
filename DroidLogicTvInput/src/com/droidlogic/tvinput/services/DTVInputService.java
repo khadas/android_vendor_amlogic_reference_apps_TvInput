@@ -1258,9 +1258,9 @@ public class DTVInputService extends DroidLogicTvInputService implements TvContr
             if (mCurrentChannel != null && info != null) {
                 if (DroidLogicTvUtils.isAtscCountry(mContext)) {
                     if ((TvContract.Channels.TYPE_ATSC_T.equals(mCurrentChannel.getSignalType()) ||
-                            TvContract.Channels.TYPE_ATSC_T.equals(mCurrentChannel.getSignalType())) &&
+                            TvContract.Channels.TYPE_ATSC_C.equals(mCurrentChannel.getSignalType())) &&
                             (TvContract.Channels.TYPE_ATSC_T.equals(info.getSignalType()) ||
-                            TvContract.Channels.TYPE_ATSC_T.equals(info.getSignalType()))) {
+                            TvContract.Channels.TYPE_ATSC_C.equals(info.getSignalType()))) {
                         if (!TextUtils.equals(mCurrentChannel.getSignalType(), info.getSignalType())) {
                             if (DEBUG) Log.d(TAG, "disable show last frame as diffrent sigtype");
                             needdisablestaticframe = true;//atsc-t to atsc-c or atsc-c to atsc-t, this case last frame is not needed
@@ -2765,7 +2765,7 @@ public class DTVInputService extends DroidLogicTvInputService implements TvContr
             if (DEBUG) Log.d(TAG, "\tAuto Aud: [" + AudioSelectedId + "]");
             notifyTrackSelected(TvTrackInfo.TYPE_AUDIO, AudioSelectedId);
 
-            if (DEBUG) Log.d(TAG, "\tAuto Sub: [" + SubSelectedId +  "]" + "type " + ch.getSubtitleTypes());
+            if (DEBUG) Log.d(TAG, "\tAuto Sub: [" + SubSelectedId +  "]" + "type " +  Arrays.toString(ch.getSubtitleTypes()));
             notifyTrackSelected(TvTrackInfo.TYPE_SUBTITLE, SubSelectedId);
         }
 

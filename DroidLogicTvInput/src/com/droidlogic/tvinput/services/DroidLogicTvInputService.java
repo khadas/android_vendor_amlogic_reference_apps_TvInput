@@ -78,7 +78,10 @@ import android.text.TextUtils;
 import android.os.UserHandle;
 import com.droidlogic.tvinput.Utils;
 import com.droidlogic.tvinput.R;
+
+import java.util.Arrays;
 import java.util.Map;
+
 
 public abstract class DroidLogicTvInputService extends TvInputService implements
         TvInSignalInfo.SigInfoChangeListener, TvControlManager.StorDBEventListener,
@@ -825,7 +828,7 @@ public abstract class DroidLogicTvInputService extends TvInputService implements
         if (surface == null) {
             Log.d(TAG, "doSetSurface surface is null SwitchSourceTime = " + getUptimeSeconds());
 
-            Log.d(TAG, "mHardware=" + mHardware + " mConfigs=" + mConfigs + " mSession=" + mSession);
+            Log.d(TAG, "mHardware=" + mHardware + " mConfigs=" + Arrays.toString(mConfigs) + " mSession=" + mSession);
             if (mHardware != null && mConfigs != null
                     && mSession != null && session.mId == mSession.mId) {
                 Log.d(TAG, "exited TV source, so stop TV play");

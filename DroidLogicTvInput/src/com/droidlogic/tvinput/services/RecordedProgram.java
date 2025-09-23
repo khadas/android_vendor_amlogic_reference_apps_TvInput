@@ -569,11 +569,6 @@ public class RecordedProgram {
     }
 
     public String getEpisodeDisplayTitle(Context context) {
-        if (!TextUtils.isEmpty(mSeasonNumber) && !TextUtils.isEmpty(mEpisodeNumber)
-                && !TextUtils.isEmpty(mEpisodeTitle)) {
-            return String.format("",/*context.getResources().getString(R.string.episode_format),*/
-                mSeasonNumber, mEpisodeNumber, mEpisodeTitle);
-        }
         return mEpisodeTitle;
     }
 
