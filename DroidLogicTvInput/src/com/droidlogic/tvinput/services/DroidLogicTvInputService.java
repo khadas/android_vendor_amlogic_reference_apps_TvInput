@@ -188,7 +188,7 @@ public abstract class DroidLogicTvInputService extends TvInputService implements
                 Log.d(TAG, "onStreamConfigChanged");
 
             synchronized (this) {
-                if (configs != null && configs.length == 1 && configs[0].getStreamId() == 5 /* STREAM_ID_UNAVAILABLE = 5 */) {
+                if (configs != null && configs.length == 1) {
                     Log.d(TAG, "onStreamConfigChanged configs = " + configs[0].toString() + "is not available");
                     mConfigs = new TvStreamConfig[0]; //Restore to default
                 } else {
@@ -213,7 +213,7 @@ public abstract class DroidLogicTvInputService extends TvInputService implements
                         Log.d(TAG, "open source");
                         //createDecoder();
                         //decoderRelease();
-                        mHardware.setSurface(mSurface, (isDtvSource() || mIsPip) ? mConfigs[0]: mConfigs[1]);
+                        mHardware.setSurface(mSurface, mIsPip ? mConfigs[1]: mConfigs[0]);
                         if (mPendingTune.hasPendingEventToProcess(mSession.mId)) {
                             doTune(mPendingTune.mUri, mPendingTune.mSessionId);
                             mPendingTune.reset();
@@ -873,7 +873,7 @@ public abstract class DroidLogicTvInputService extends TvInputService implements
                 if (isPlayingATVInDTVMode) {
                     mHardware.setSurface(mSurface,mConfigs[1]);
                 } else {
-                    mHardware.setSurface(mSurface, (isDtvSource() || mIsPip) ? mConfigs[0] : mConfigs[1]);
+                    mHardware.setSurface(mSurface, mIsPip ? mConfigs[1] : mConfigs[0]);
                 }
                 //completeTvViewFastSwitch();
             }
@@ -945,7 +945,7 @@ public abstract class DroidLogicTvInputService extends TvInputService implements
                     audioPatchWakeLock.acquire();
                 }
             }
-            mHardware.setSurface(null, (isDtvSource() || mIsPip) ? mConfigs[0]: mConfigs[1]);
+            mHardware.setSurface(null, null);
             if (isHdmiDeviceId(mDeviceId)) {
                 if (audioPatchWakeLock != null) {
                     Log.d(TAG, "releaseWakeLock " + audioPatchWakeLock);
