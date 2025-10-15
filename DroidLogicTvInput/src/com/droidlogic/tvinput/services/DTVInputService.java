@@ -60,6 +60,7 @@ import com.droidlogic.app.tv.TvStoreManager;
 import com.droidlogic.app.tv.TvInSignalInfo;
 import com.droidlogic.app.tv.DroidContentRatingsParser;
 import com.droidlogic.app.tv.EasEvent;
+import com.droidlogic.app.tv.TvMTSSetting;
 import com.droidlogic.app.SystemControlManager;
 import com.droidlogic.app.DataProviderManager;
 import com.droidlogic.tvinput.settings.ScanType;
@@ -220,6 +221,9 @@ public class DTVInputService extends DroidLogicTvInputService implements TvContr
     private Uri mCurrentChannelUri = null;
     protected final Set<TvContentRating> mUnblockedRatingSet = new HashSet<>();
 
+    private TvMTSSetting mTvMTSSetting;
+
+
     protected Map<Integer, DTVSessionImpl> sessionMap = new HashMap<>();
     protected final BroadcastReceiver mChannelScanStartReceiver = new BroadcastReceiver() {
         @Override
@@ -279,6 +283,7 @@ public class DTVInputService extends DroidLogicTvInputService implements TvContr
         mEASProcessManager = new EASProcessManager(this);
         mTvControlManager.setEasListener(this);
         mTvTime = new TvTime(this);
+        mTvMTSSetting = TvMTSSetting.getInstance();
 
         //language settings, default disable
         String value =  mTvControlManager.TvMiscConfigGet("dtv.prefer.language.en", "0");
@@ -568,7 +573,8 @@ public class DTVInputService extends DroidLogicTvInputService implements TvContr
     }
 
     public class DTVSessionImpl extends TvInputBaseSession
-            implements TvControlManager.AVPlaybackListener, DTVSubtitleView.SubtitleDataListener, TvControlManager.PlayerInstanceNoListener, TvControlManager.RrtEventListener{
+            implements TvControlManager.AVPlaybackListener, DTVSubtitleView.SubtitleDataListener, TvControlManager.PlayerInstanceNoListener, TvControlManager.RrtEventListener,
+            TvControlManager.FrontEndEventListener {
         protected final Context mContext;
         protected TvInputManager mTvInputManager;
         protected TvDataBaseManager mTvDataBaseManager;
@@ -617,6 +623,7 @@ public class DTVInputService extends DroidLogicTvInputService implements TvContr
             mRrt5DataBaseManager = new Rrt5DataBaseManager(mContext);
             //TODO: for fireos, maybe new Rrt5DataBaseManager(mContext, String auth, String table);
             mTvControlManager.setRrtListener(this);
+            mTvControlManager.setFrontEndEventListener(this);
             mLastBlockedRating = null;
             mCurrentChannel = null;
             mCurrentSubtitles = null;
@@ -907,6 +914,43 @@ public class DTVInputService extends DroidLogicTvInputService implements TvContr
             super.doUnblockContent(rating);
             if (rating != null) {
                 unblockContent(rating);
+            }
+        }
+
+        public static final int EVENT_VLFE_MTS_CHANGE = 0x04;
+        @Override
+        public void onFrontEndEvent(TvControlManager.FrontEndEvent ev) {
+            Log.d(TAG,"process FrontEndEvent");
+            //handle ATV FE event
+            if (mCurrentChannel != null && mCurrentChannel.isAnalogChannel()) {
+                if (ev.Status == EVENT_VLFE_MTS_CHANGE) {
+                    Log.d(TAG,"MTS change");
+                    int channelOutMode = mCurrentChannel.getAudioOutPutMode();
+                    TvMTSSetting.MTSMode mtsMode = mTvMTSSetting.getAtvMTSMode();
+                    Log.d(TAG, "channelOutMode:" + channelOutMode);
+                    Log.d(TAG, "mtsMode.getOut().getValue():" + mtsMode.getOut().getValue());
+
+                    int preferMode = 0;
+                    if ( channelOutMode != mtsMode.getOut().getValue()) {
+                        List<TvMTSSetting.Mode> mtsModeList = mtsMode.getOutList();
+                        for (TvMTSSetting.Mode mode : mtsMode.getOutList()) {
+                            if (channelOutMode == mode.getValue()) {
+                                Log.d(TAG, "Use prefer mode:" + channelOutMode);
+                                TvMTSSetting.setAtvMTSOutModeValue(channelOutMode);
+                                break;
+                            }
+                            preferMode = mode.getValue();
+                        }
+                    }
+
+                   if (channelOutMode == -1) {
+                        Log.d(TAG, "Use default prefer mode, preferMode:" + preferMode);
+                        TvMTSSetting.setAtvMTSOutModeValue(preferMode);
+                        mCurrentChannel.setAudioOutPutMode(preferMode & 0xFF);
+                        mTvDataBaseManager.updateChannelInfo(mCurrentChannel);
+                        notifyTracks(mCurrentChannel);
+                   }
+               }
             }
         }
 
@@ -2006,6 +2050,16 @@ public class DTVInputService extends DroidLogicTvInputService implements TvContr
                     //TODO
                     //close audio track
                     index = -2;
+                }  else if (mCurrentChannel.isAnalogChannel()) {
+                    String[] parts = trackId.split("&");
+                    if (parts.length > 0) {
+                        int modeValue = Integer.parseInt(parts[0]);
+                        TvMTSSetting.setAtvMTSOutModeValue(modeValue);
+                        if (mCurrentChannel != null && mCurrentChannel.getAudioOutPutMode() != (modeValue & 0xFF)) {
+                            mCurrentChannel.setAudioOutPutMode(modeValue & 0xFF);
+                            mTvDataBaseManager.updateChannelInfo(mCurrentChannel);
+                        }
+                    }
                 } else {
                     String oldId = mSystemControlManager.getProperty(DTV_AUDIO_TRACK_ID);
                     if (DEBUG) Log.d(TAG, "oldId:"+oldId);
@@ -2357,6 +2411,34 @@ public class DTVInputService extends DroidLogicTvInputService implements TvContr
         }
 
         protected String addAudioTracks(List <TvTrackInfo> tracks, ChannelInfo ch) {
+            if (mCurrentChannel.isAnalogChannel()) {
+                TvMTSSetting.MTSMode mtsMode = TvMTSSetting.getInstance().getAtvMTSMode();
+                String mtsAudioSelectedId = null;
+                if (mtsMode != null) {
+                    for (TvMTSSetting.Mode mode : mtsMode.getOutList()) {
+                        if (mode.getName() == null || mode.getName().isEmpty())
+                            continue;
+                        String mtsId = String.valueOf(mode.getValue()) + "&" + mode.getName();
+                        Bundle bundle = new Bundle();
+                        bundle.putBoolean("isAnalogTrack", true);
+                        TvTrackInfo mtsAudioTrack =
+                                new TvTrackInfo.Builder(TvTrackInfo.TYPE_AUDIO, mtsId)
+                                        .setLanguage(mode.getName())
+                                        .setAudioChannelCount(2)
+                                        .setDescription("")
+                                        .setAudioDescription(false)
+                                        .setExtra(bundle)
+                                        .build();
+                        tracks.add(mtsAudioTrack);
+                        if (mtsMode.getOut().getName().equals(mode.getName())
+                                && mtsMode.getOut().getValue() == mode.getValue()) {
+                            mtsAudioSelectedId = mtsId;
+                        }
+                    }
+                }
+                return mtsAudioSelectedId;
+            }
+
             if (mCurrentAudios == null || mCurrentAudios.size() == 0)
                 return null;
 
