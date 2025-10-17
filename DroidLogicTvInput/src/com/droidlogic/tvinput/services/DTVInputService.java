@@ -1992,7 +1992,7 @@ public class DTVInputService extends DroidLogicTvInputService implements TvContr
                 case TvControlManager.EVENT_AV_VIDEO_AVAILABLE:
                     notifyVideoAvailable();
                     if (mHandler != null) {
-                        mHandler.sendEmptyMessageDelayed(MSG_UPDATE_VIDEO_RESOLUTION, 1000);
+                        mHandler.sendEmptyMessageDelayed(MSG_UPDATE_VIDEO_RESOLUTION, 1500);
                     }
                     // TODO: audioinfo only for test here, should be used by app
 //                    TvControlManager.AudioFormatInfo audioInfo = mTvControlManager.DtvGetAudioFormatInfo();
