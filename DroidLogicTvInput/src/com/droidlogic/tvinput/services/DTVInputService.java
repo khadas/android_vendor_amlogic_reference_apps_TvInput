@@ -1068,6 +1068,7 @@ public class DTVInputService extends DroidLogicTvInputService implements TvContr
                                     Log.i(TAG,"height : " + height + " pi " + pi + " currentChannel format : " + mCurrentChannel.getVideoFormat());
                                     if (mCurrentChannel != null) {
                                         if (!TextUtils.equals(format, mCurrentChannel.getVideoFormat())) {
+                                            mCurrentChannel = mTvDataBaseManager.getChannelInfo(TvContract.buildChannelUri(mCurrentChannel.getId()));
                                             mCurrentChannel.setVideoFormat(format);
                                             mTvDataBaseManager.updateChannelInfo(mCurrentChannel);
                                         }
@@ -1535,6 +1536,7 @@ public class DTVInputService extends DroidLogicTvInputService implements TvContr
                 }
                 if (!TextUtils.equals(rstr == null ? "" : rstr, mCurrentChannel.getContentRatings() == null ? "" : mCurrentChannel.getContentRatings())) {
                     if (DEBUG) Log.d(TAG, "rating:updateChannel:"+rstr);
+                    mCurrentChannel = mTvDataBaseManager.getChannelInfo(TvContract.buildChannelUri(mCurrentChannel.getId()));
                     mCurrentChannel.setContentRatings(rstr == null ? "" : rstr);
                     mTvDataBaseManager.updateChannelInfo(mCurrentChannel);
                 }
