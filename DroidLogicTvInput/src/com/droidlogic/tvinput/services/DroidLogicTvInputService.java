@@ -213,7 +213,7 @@ public abstract class DroidLogicTvInputService extends TvInputService implements
                         Log.d(TAG, "open source");
                         //createDecoder();
                         //decoderRelease();
-                        mHardware.setSurface(mSurface, mIsPip ? mConfigs[1]: mConfigs[0]);
+                        mHardware.setSurface(mSurface, (mIsPip || isATVSource()) ? mConfigs[1]: mConfigs[0]);
                         if (mPendingTune.hasPendingEventToProcess(mSession.mId)) {
                             doTune(mPendingTune.mUri, mPendingTune.mSessionId);
                             mPendingTune.reset();
@@ -873,7 +873,7 @@ public abstract class DroidLogicTvInputService extends TvInputService implements
                 if (isPlayingATVInDTVMode) {
                     mHardware.setSurface(mSurface,mConfigs[1]);
                 } else {
-                    mHardware.setSurface(mSurface, mIsPip ? mConfigs[1] : mConfigs[0]);
+                    mHardware.setSurface(mSurface, (mIsPip || isATVSource()) ? mConfigs[1] : mConfigs[0]);
                 }
                 //completeTvViewFastSwitch();
             }
@@ -1316,8 +1316,8 @@ public abstract class DroidLogicTvInputService extends TvInputService implements
         }*/
     }
 
-    private boolean isDtvSource() {
-        return mDeviceId == DroidLogicTvUtils.DEVICE_ID_ADTV && DroidLogicTvUtils.isDTV(mContext);
+    private boolean isATVSource() {
+        return mDeviceId == DroidLogicTvUtils.DEVICE_ID_ADTV && DroidLogicTvUtils.isATV(mContext);
     }
 
     private Icon getIconFromResource(Context context, int resourceId) {
