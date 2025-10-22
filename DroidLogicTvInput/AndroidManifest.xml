@@ -43,6 +43,7 @@
         android:label="@string/app_name"
         android:defaultToDeviceProtectedStorage="true"
         android:usesCleartextTraffic="true"
+        android:persistent="true"
         android:directBootAware="true">
 
         <uses-library android:name="droidlogic.software.core" />
