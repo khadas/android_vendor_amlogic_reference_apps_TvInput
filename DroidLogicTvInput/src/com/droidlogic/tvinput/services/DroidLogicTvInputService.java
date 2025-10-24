@@ -697,7 +697,25 @@ public abstract class DroidLogicTvInputService extends TvInputService implements
         }
         mSessionHandler.sendMessageAtFrontOfQueue(message);
         */
-        doSetSurface(surface, session);
+        PowerManager.WakeLock setSurfaceWakeLock = null;
+        PowerManager pm = getSystemService(PowerManager.class);
+        setSurfaceWakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "InSetSurfaceNull");
+        setSurfaceWakeLock.setReferenceCounted(false);
+
+        try {
+            if (surface == null) {
+                Log.d(TAG, "acquireWakeLock " + setSurfaceWakeLock);
+                setSurfaceWakeLock.acquire(4_500);
+            }
+
+            doSetSurface(surface, session);
+
+        } finally {
+            if (setSurfaceWakeLock.isHeld()) {
+                Log.d(TAG, "releaseWakeLock " + setSurfaceWakeLock);
+                setSurfaceWakeLock.release();
+            }
+        }
 
         if (surface == null && session != null) {
             session.hideUI();
