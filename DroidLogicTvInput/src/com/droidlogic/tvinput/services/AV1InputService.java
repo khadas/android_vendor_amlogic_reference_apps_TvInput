@@ -407,7 +407,7 @@ public class AV1InputService extends DroidLogicTvInputService {
         @Override
         public void notifyVideoAvailable() {
             super.notifyVideoAvailable();
-            if (needRestartCC) {
+            if (needRestartCC && mChannelBlocked != 1) {
                 notifyTracks(mCurrentChannel);
                 stopSubtitle();
                 String trackId = startSubtitleAutoAnalog();
