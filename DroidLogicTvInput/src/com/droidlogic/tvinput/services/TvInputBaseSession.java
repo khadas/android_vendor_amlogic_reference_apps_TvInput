@@ -314,6 +314,7 @@ public abstract class TvInputBaseSession extends TvInputService.Session implemen
             if (intent.getAction().equals(Intent.ACTION_SCREEN_OFF)) {
                 if (DEBUG) Log.d(TAG, "Received ACTION_SCREEN_OFF");
                 setOverlayViewEnabled(false);
+                onSetSurface(null);
             } else if (intent.getAction().equals(Intent.ACTION_SCREEN_ON)) {
                 if (DEBUG) Log.d(TAG, "Received ACTION_SCREEN_ON");
                 setOverlayViewEnabled(true);
