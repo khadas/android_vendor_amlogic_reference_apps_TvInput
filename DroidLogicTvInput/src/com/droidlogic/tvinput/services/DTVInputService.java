@@ -1680,9 +1680,7 @@ public class DTVInputService extends DroidLogicTvInputService implements TvContr
             // TIS should unblock content only if unblock request is legitimate.
             if (DEBUG) Log.d(TAG, "unblockContent " + rating.flattenToString());
             int index = 0;
-            if (rating == null
-                || mLastBlockedRating == null
-                || (mLastBlockedRating != null && rating.equals(mLastBlockedRating))) {
+            if (rating == null || mLastBlockedRating == null || rating.equals(mLastBlockedRating)) {
                 mLastBlockedRating = null;
 
                 synchronized (mRatingsUpdatelLock) {
@@ -2324,7 +2322,7 @@ public class DTVInputService extends DroidLogicTvInputService implements TvContr
         public void notifyContentBlocked(final TvContentRating rating) {
             if (DEBUG) Log.d(TAG, "notifyContentBlocked: " +rating);
             super.notifyContentBlocked(rating);
-            setTuningScreen(true);
+//            setTuningScreen(true);
             mIsBlocked = true;
             mTvControlManager.request("ADTV.BlockCurrentChannel", "");
             if (enableChannelBlockInServer()) {
