@@ -276,9 +276,12 @@ public abstract class DroidLogicTvInputService extends TvInputService implements
     }
 
     protected void acquireHardware(TvInputInfo info){
-        if (mHardware != null)
+        if (mHardware != null) {
+            if (mSession != null) {
+                mSession.setHardware(mHardware);
+            }
             return;
-
+        }
         CallbackExecutor executor = new CallbackExecutor();
         mDeviceId = getHardwareDeviceId(info.getId());
         mCurrentInputId = info.getId();
