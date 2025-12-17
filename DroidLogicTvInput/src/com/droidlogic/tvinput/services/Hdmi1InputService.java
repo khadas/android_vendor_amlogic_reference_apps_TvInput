@@ -9,8 +9,7 @@
 
 package com.droidlogic.tvinput.services;
 
-import java.io.IOException;
-
+import com.droidlogic.tvinput.settings.SystemParameterConfigurator;
 import org.xmlpull.v1.XmlPullParserException;
 
 import com.droidlogic.tvinput.Utils;
@@ -44,26 +43,18 @@ public class Hdmi1InputService extends DroidLogicTvInputService {
     private final int TV_SOURCE_EXTERNAL = 0;
     private final int TV_SOURCE_INTERNAL = 1;
     private Map<Integer, Hdmi1InputSession> sessionMap = new HashMap<>();
-    private HDMIEDIDVersionSettingsObserver mHDMIEDIDVersionSettingsObserver = null;
 
     @Override
     public void onCreate() {
         super.onCreate();
         initInputService(DroidLogicTvUtils.DEVICE_ID_HDMI1, Hdmi1InputService.class.getName());
-        if (Utils.isGtvEnabled(this)) {
-            mHDMIEDIDVersionSettingsObserver = new HDMIEDIDVersionSettingsObserver(new Handler());
-            Uri settingUri = Settings.Secure.getUriFor(TV_INPUT_HDMI_EDID_VERSION);
-            getContentResolver().registerContentObserver(settingUri, false, mHDMIEDIDVersionSettingsObserver);
-            updateEDIDVersion();
-        }
+        SystemParameterConfigurator.getInstance(this).registerObserver();
     }
 
     @Override
     public void onDestroy() {
+        SystemParameterConfigurator.getInstance(this).unregisterObserver();
         super.onDestroy();
-        if (mHDMIEDIDVersionSettingsObserver != null) {
-            getContentResolver().unregisterContentObserver(mHDMIEDIDVersionSettingsObserver);
-        }
     }
 
     @Override

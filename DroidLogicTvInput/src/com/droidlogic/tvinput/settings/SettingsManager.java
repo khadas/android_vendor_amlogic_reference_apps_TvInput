@@ -247,10 +247,6 @@ public class SettingsManager {
         return mResult;
     }
 
-   
-
-
-
     public String getDtvType() {
         int deviceId = DroidLogicTvUtils.getHardwareDeviceId(mInputId);
         String type = DataProviderManager.getStringValue(mContext, DroidLogicTvUtils.TV_KEY_DTV_TYPE, null);

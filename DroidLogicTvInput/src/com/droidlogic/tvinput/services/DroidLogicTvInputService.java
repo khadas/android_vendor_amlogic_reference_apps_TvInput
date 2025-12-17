@@ -65,6 +65,7 @@ import android.hardware.hdmi.HdmiDeviceInfo;
 import java.util.HashMap;
 import java.util.concurrent.Executor;
 
+import com.droidlogic.tvinput.settings.SystemParameterConfigurator;
 import org.xmlpull.v1.XmlPullParserException;
 import org.droidlogic.dtvkit.DtvKitController;
 
@@ -111,13 +112,6 @@ public abstract class DroidLogicTvInputService extends TvInputService implements
 
     private static int mSelectPort = -1;
     private static String ACCESSIBILITY_CAPTIONING_PRESET = "accessibility_captioning_preset";
-    public static final String TV_INPUT_HDMI_EDID_VERSION = "tv_input_hdmi_edid_version";
-    public static final String HDMI_EDID_VERSION_1_4 = "edid_1_4";
-    public static final String HDMI_EDID_VERSION_2_0 = "edid_2_0";
-    public static final String HDMI_EDID_VERSION_AUTO = "edid_auto";
-    public static final String HDMI_EDID_VERSION_2_1 = "edid_2_1";
-    static final String TV_INPUT_SEPARATOR = ":";
-    static final String TV_INPUT_KEY_VALUE_SEPARATOR = ",";
     public static final String TV_LAST_USED_INPUT_ID = "tv_last_used_input_id";
     public static final String NON_EXTERNAL_INPUT = "";
     protected Surface mSurface;
@@ -145,33 +139,6 @@ public abstract class DroidLogicTvInputService extends TvInputService implements
 
     private Handler mHandler = new Handler();
     private boolean isTunerFramework;
-
-    public enum HdmiEdidVersion {
-        HDMI_EDID_VER_14(HDMI_EDID_VERSION_1_4, 0),
-        HDMI_EDID_VER_20(HDMI_EDID_VERSION_2_0, 1),
-        HDMI_EDID_VER_AUTO(HDMI_EDID_VERSION_AUTO, 2),
-        HDMI_EDID_VER_21(HDMI_EDID_VERSION_2_1, 3);
-        private String key;
-        private int val;
-
-        HdmiEdidVersion(String key, int val) {
-            this.key = key;
-            this.val = val;
-        }
-
-        public int toInt() {
-            return this.val;
-        }
-
-        public static HdmiEdidVersion fromEdidVersion(String edidVersion) {
-            for (HdmiEdidVersion version : HdmiEdidVersion.values()) {
-                if (version.key.equals(edidVersion)) {
-                    return version;
-                }
-            }
-            return null;
-        }
-    }
 
     private HardwareCallback mHardwareCallback = new HardwareCallback(){
         @Override
@@ -955,7 +922,7 @@ public abstract class DroidLogicTvInputService extends TvInputService implements
             Log.d(TAG, "needStopTv=" + needStopTv);
             if (!needStopTv) {
                 Log.d(TAG, "enableTvViewFastSwitch");
-                enableTvViewFastSwitch();
+//                enableTvViewFastSwitch();
             }
             PowerManager.WakeLock audioPatchWakeLock = null;
             if (isHdmiDeviceId(mDeviceId)) {
@@ -1009,6 +976,7 @@ public abstract class DroidLogicTvInputService extends TvInputService implements
 
         updateInfoListIfNeededLocked(hardwareInfo, info, false);
         //acquireHardware(info);
+        SystemParameterConfigurator.getInstance(getApplicationContext()).readAndApplyAllConfigs(info);
         return info;
     }
 
@@ -1284,59 +1252,6 @@ public abstract class DroidLogicTvInputService extends TvInputService implements
 
     }
 
-    private void enableTvViewFastSwitch (){
-        Log.d(TAG, "fast switch is not enabled");
-
-        /*
-        if (mSystemControlManager.getPropertyBoolean(DroidLogicTvUtils.PROP_IGNORE_FAST_SWITCH, false)) {
-            Log.d(TAG, "app request ignore fast switch once");
-            mSystemControlManager.setProperty(DroidLogicTvUtils.PROP_IGNORE_FAST_SWITCH, "false");
-            return;
-        }
-        if (mSession !=null) {
-            int device_id = mSession.getDeviceId();
-            switch (device_id) {
-                case DroidLogicTvUtils.DEVICE_ID_HDMI1:
-                case DroidLogicTvUtils.DEVICE_ID_HDMI2:
-                case DroidLogicTvUtils.DEVICE_ID_HDMI3:
-                case DroidLogicTvUtils.DEVICE_ID_HDMI4:
-                case DroidLogicTvUtils.DEVICE_ID_AV1:
-                case DroidLogicTvUtils.DEVICE_ID_AV2:
-                case DroidLogicTvUtils.DEVICE_ID_ATV:
-                case DroidLogicTvUtils.DEVICE_ID_DTV:
-                case DroidLogicTvUtils.DEVICE_ID_ADTV:
-                    mSystemControlManager.setProperty(DroidLogicTvUtils.PROP_NEED_FAST_SWITCH, "true");
-                break;
-            }
-        }*/
-    }
-
-    private void completeTvViewFastSwitch() {
-        /*if (mSession !=null &&
-                mSystemControlManager.getPropertyBoolean(DroidLogicTvUtils.PROP_NEED_FAST_SWITCH, false)) {
-            int device_id = mSession.getDeviceId();
-            switch (device_id) {
-                case DroidLogicTvUtils.DEVICE_ID_HDMI1:
-                case DroidLogicTvUtils.DEVICE_ID_HDMI2:
-                case DroidLogicTvUtils.DEVICE_ID_HDMI3:
-                case DroidLogicTvUtils.DEVICE_ID_HDMI4:
-                    if (mSession != null) {
-                        //mSession.resetHdmiHdrInfo(mSystemControlManager.GetSourceHdrType());
-                    }
-                case DroidLogicTvUtils.DEVICE_ID_AV1:
-                case DroidLogicTvUtils.DEVICE_ID_AV2:
-                    onSigChange(mTvControlManager.GetCurrentSignalInfo());
-                    mSystemControlManager.setProperty(DroidLogicTvUtils.PROP_NEED_FAST_SWITCH, "false");
-                break;
-                case DroidLogicTvUtils.DEVICE_ID_ATV:
-                case DroidLogicTvUtils.DEVICE_ID_DTV:
-                case DroidLogicTvUtils.DEVICE_ID_ADTV:
-                    //ATV,DTV reset PROP_NEED_FAST_SWITCH in ADTV service
-                break;
-            }
-        }*/
-    }
-
     private boolean isATVSource() {
         return mDeviceId == DroidLogicTvUtils.DEVICE_ID_ADTV && DroidLogicTvUtils.isATV(mContext);
     }
@@ -1344,47 +1259,6 @@ public abstract class DroidLogicTvInputService extends TvInputService implements
     private Icon getIconFromResource(Context context, int resourceId) {
         Bitmap bitmap = BitmapFactory.decodeResource(context.getResources(), resourceId);
         return Icon.createWithBitmap(bitmap);
-    }
-
-
-    public class HDMIEDIDVersionSettingsObserver extends ContentObserver {
-
-        public HDMIEDIDVersionSettingsObserver(Handler handler) {
-            super(handler);
-        }
-
-        @Override
-        public void onChange(boolean selfChange, Uri uri) {
-            super.onChange(selfChange, uri);
-            if (Utils.isGtvEnabled(mContext)) {
-                updateEDIDVersion();
-            }
-        }
-    }
-
-    protected void updateEDIDVersion() {
-        String edidVersionsString = Settings.Secure.getString(getApplicationContext().getContentResolver(), TV_INPUT_HDMI_EDID_VERSION);
-        Map<String, String> map = new HashMap<>();
-        if (TextUtils.isEmpty(edidVersionsString)) {
-            return;
-        }
-        String[] pairs = edidVersionsString.split(TV_INPUT_SEPARATOR);
-        for (String pairString : pairs) {
-            String[] pair = pairString.split(TV_INPUT_KEY_VALUE_SEPARATOR);
-            map.put(Uri.decode(pair[0]), Uri.decode(pair[1]));
-        }
-        TvControlManager.HdmiPortID[] allPort = {TvControlManager.HdmiPortID.HDMI_PORT_1, TvControlManager.HdmiPortID.HDMI_PORT_2,
-                                                 TvControlManager.HdmiPortID.HDMI_PORT_3, TvControlManager.HdmiPortID.HDMI_PORT_4};
-        for (Map.Entry<String, String> entry : map.entrySet()) {
-            String inputId = entry.getKey();
-            String edidVersion = entry.getValue();
-            int hdmiDevice = DroidLogicTvUtils.getDeviceIdFromInputId(inputId);
-            HdmiEdidVersion hdmiEdidVersion = HdmiEdidVersion.fromEdidVersion(edidVersion);
-            if (hdmiEdidVersion != null && mTvControlManager.GetHdmiEdidVersion(allPort[hdmiDevice - 5]) != hdmiEdidVersion.toInt()) {
-                mTvControlManager.SetHdmiEdidVersion(allPort[hdmiDevice - 5], TvControlManager.HdmiEdidVer.valueOfVal(hdmiEdidVersion.toInt()));
-                mTvControlManager.SaveHdmiEdidVersion(allPort[hdmiDevice - 5], TvControlManager.HdmiEdidVer.valueOfVal(hdmiEdidVersion.toInt()));
-            }
-        }
     }
 
     private static String getCurrentInput(Context context) {
