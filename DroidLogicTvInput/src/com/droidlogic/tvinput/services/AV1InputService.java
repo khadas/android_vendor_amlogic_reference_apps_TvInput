@@ -1126,7 +1126,9 @@ public class AV1InputService extends DroidLogicTvInputService {
                     0,
                     "TELETEXT",
                     0);
-            subtitles.add(pal_teletext_subtitle);
+            if (!Utils.isGtvEnabled(mContext)) {
+                subtitles.add(pal_teletext_subtitle);
+            }
         }
 
 
@@ -1415,11 +1417,9 @@ public class AV1InputService extends DroidLogicTvInputService {
                             count++);
                     mCurrentSubtitles.add(s);
                 }
-            } else if (signalFmt == SIGNAL_PAL_FMT || signalFmt == SIGNAL_SECAM_FMT){
+            } else if (signalFmt == SIGNAL_PAL_FMT || signalFmt == SIGNAL_SECAM_FMT) {
                 Log.e(TAG, "SIGNAL_PAL_FMT prepare teletext");
-                if (!Utils.isGtvEnabled(mContext)) {
-                    prepareTeletext(mCurrentSubtitles);
-                }
+                prepareTeletext(mCurrentSubtitles);
             } else if (signalFmt == SIGNAL_NOT_KNOWN)
                 return;
 
