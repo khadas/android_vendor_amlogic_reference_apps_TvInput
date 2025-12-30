@@ -23,6 +23,7 @@ import java.util.zip.ZipEntry;
 import java.util.Enumeration;
 
 import com.droidlogic.app.tv.DroidLogicHdmiCecManager;
+import com.droidlogic.tvinput.settings.SystemParameterConfigurator;
 
 public class TvApplication extends Application{
     private static Context mContext;
@@ -45,6 +46,7 @@ public class TvApplication extends Application{
             }catch (IOException ex) {}
         }
         DroidLogicHdmiCecManager.getInstance(mContext);
+        SystemParameterConfigurator.getInstance(mContext).registerObserver();
     }
 
     static class FileUtils {

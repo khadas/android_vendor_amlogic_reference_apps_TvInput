@@ -242,7 +242,7 @@ public class SystemParameterConfigurator {
                 mContext.getContentResolver(),
                 TV_INPUT_HDMI_EDID_VERSION
         );
-
+        Log.i(TAG, "updateHdmiEdidVersionFromSettings  edidString: " + edidString);
         if (TextUtils.isEmpty(edidString)) return;
 
         Map<String, String> edidMap = parseHdmiEdidString(edidString);

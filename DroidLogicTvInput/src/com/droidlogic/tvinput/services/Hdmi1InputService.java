@@ -48,12 +48,10 @@ public class Hdmi1InputService extends DroidLogicTvInputService {
     public void onCreate() {
         super.onCreate();
         initInputService(DroidLogicTvUtils.DEVICE_ID_HDMI1, Hdmi1InputService.class.getName());
-        SystemParameterConfigurator.getInstance(this).registerObserver();
     }
 
     @Override
     public void onDestroy() {
-        SystemParameterConfigurator.getInstance(this).unregisterObserver();
         super.onDestroy();
     }
 
