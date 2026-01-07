@@ -365,9 +365,9 @@ public abstract class TvInputBaseSession extends TvInputService.Session implemen
         if (Utils.isGtvEnabled(mContext) && isHdmiDevice) {
             int hdrType = 0;
             if (Build.VERSION.SDK_INT > Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                mDroidPqManager.getSourceHdrType();
+                hdrType = mDroidPqManager.getSourceHdrType();
             } else {
-                mSystemControlManager.GetSourceHdrType();
+                hdrType = mSystemControlManager.GetSourceHdrType();
             }
             mHdmiHdrInfo = getGtvHdmiHdrInfo(hdrType);
             Log.d(TAG, "notifyVideoAvailable hdrType " + hdrType);
