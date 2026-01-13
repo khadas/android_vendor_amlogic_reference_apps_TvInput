@@ -681,6 +681,12 @@ public abstract class TvInputBaseSession extends TvInputService.Session implemen
         }
     }
 
+    public static final String DTS_INFO_INDICATION = "dts";
+    public static final String DTS_X_INFO_INDICATION = "dts_x";
+    public static final String DTS_HD_INFO_INDICATION = "dts_hd";
+    public static final String DTS_HD_MASTER_AUDIO_INFO_INDICATION = "dts_hd_master_audio";
+    public static final String DTS_EXPRESS_INFO_INDICATION = "dts_express";
+
     private void notifyPassthroughAudioTrack(int audioFormatValue, String audioFormat) {
         List<TvTrackInfo> tracks = new ArrayList<>();
         TvTrackInfo.Builder track = new TvTrackInfo.Builder(TvTrackInfo.TYPE_AUDIO, "id_audio");
@@ -689,6 +695,30 @@ public abstract class TvInputBaseSession extends TvInputService.Session implemen
             bundle.putString(EXTRA_KEY_SURROUND_SOUND_INFO_INDICATION, "dolby_atmos");
         } else if (audioFormatValue >= 17 && audioFormatValue <= 20 || audioFormat.equals(FLAG_AUDIO_FORMAT_DOLBY)) {
             bundle.putString(EXTRA_KEY_SURROUND_SOUND_INFO_INDICATION, "dolby_audio");
+        }
+        String dtsIndication = null;
+        switch (audioFormatValue) {
+            case 1: // DTS Express
+                dtsIndication = DTS_EXPRESS_INFO_INDICATION;
+                break;
+            case 3: // DTS
+                dtsIndication = DTS_INFO_INDICATION;
+                break;
+            case 5: // DTS-HD
+                dtsIndication = DTS_HD_INFO_INDICATION;
+                break;
+            case 8: // DTS-HD Master Audio
+                dtsIndication = DTS_HD_MASTER_AUDIO_INFO_INDICATION;
+                break;
+            case 23: // DTS:X
+                dtsIndication = DTS_X_INFO_INDICATION;
+                break;
+            default:
+                break;
+        }
+
+        if (dtsIndication != null) {
+            bundle.putString(EXTRA_KEY_SURROUND_SOUND_INFO_INDICATION, dtsIndication);
         }
         track.setExtra(bundle);
         mPassthroughAudioTrack = track.build();
