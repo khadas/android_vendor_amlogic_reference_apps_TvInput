@@ -2304,6 +2304,7 @@ public class DTVInputService extends DroidLogicTvInputService implements TvContr
             setTuningScreen(false);
             if (mIsBlocked) {
                 mTvControlManager.request("ADTV.UnblockCurrentChannel", "");
+                enableSubtitleShow(true);
                 mIsBlocked = false;
             }
             if (enableChannelBlockInServer()) {
@@ -2325,6 +2326,7 @@ public class DTVInputService extends DroidLogicTvInputService implements TvContr
 //            setTuningScreen(true);
             mIsBlocked = true;
             mTvControlManager.request("ADTV.BlockCurrentChannel", "");
+            enableSubtitleShow(false);
             if (enableChannelBlockInServer()) {
                 if (mMainHandler != null) {
                     mMainHandler.post(new Runnable() {
