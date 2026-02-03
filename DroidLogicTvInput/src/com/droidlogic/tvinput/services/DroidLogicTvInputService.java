@@ -87,7 +87,7 @@ import java.util.Map;
 public abstract class DroidLogicTvInputService extends TvInputService implements
         TvInSignalInfo.SigInfoChangeListener, TvControlManager.StorDBEventListener,
         TvControlManager.ScanningFrameStableListener, TvControlManager.StatusSourceConnectListener,
-        TvControlManager.QmsEventListener {
+        TvControlManager.QmsEventListener, TvControlManager.AllmEventListener {
     protected final String TAG = getClass().getSimpleName();
     private static final boolean DEBUG = Log.isLoggable("HDMI", Log.DEBUG);
 
@@ -301,6 +301,7 @@ public abstract class DroidLogicTvInputService extends TvInputService implements
         mTvControlManager.SetSourceConnectListener(this);
         mTvControlManager.setScanningFrameStableListener(this);
         mTvControlManager.setQmsListener(this);
+        mTvControlManager.setAllmListener(this);
     }
 
     /**
@@ -610,6 +611,16 @@ public abstract class DroidLogicTvInputService extends TvInputService implements
                 mSession.mOverlayView.setQmsFpsTextVisibility(true);
                 mSessionHandler.removeMessages(MSG_HIDE_QMS_FPS_TEXT);
                 mSessionHandler.sendEmptyMessageDelayed(MSG_HIDE_QMS_FPS_TEXT, 5000);
+            }
+        }
+    }
+
+    @Override
+    public void onAllmEvent(TvControlManager.AllmEvent ev) {
+        if (isHdmiDeviceId(mDeviceId)) {
+            Log.i(TAG,"AllmEvent ev.allmEnable ="+ ev.allmEnable);
+            if (ev.allmEnable == 1) {
+                Toast.makeText(DroidLogicTvInputService.this, DroidLogicTvUtils.ALLM_INFO_DISPLAY, Toast.LENGTH_SHORT).show();
             }
         }
     }
@@ -943,8 +954,9 @@ public abstract class DroidLogicTvInputService extends TvInputService implements
                 }
             }
             tvPlayStopped(sessionId);
-            mTvControlManager.request("setTestPattern","{\"blue\":0}");//exit tv source, need test pattern is black
         }
+
+        mTvControlManager.request("setTestPattern","{\"blue\":0}");//exit tv source, need test pattern is black
         if (mCurrentInputId != null && TextUtils.equals(mCurrentInputId, getCurrentInput(mContext))) {
             exitInput(mContext);
         }
