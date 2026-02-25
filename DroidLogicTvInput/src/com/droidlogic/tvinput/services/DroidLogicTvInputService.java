@@ -519,6 +519,9 @@ public abstract class DroidLogicTvInputService extends TvInputService implements
                     bundle.putString(DroidLogicTvUtils.SIG_INFO_ARGS, "DVI "+strings[4]
                             + "_" + signal_info.reserved + "HZ");
                     mSession.setParameters("audio=linein");
+                    if (Utils.isGtvEnabled(mContext) && isHdmiDeviceId(mDeviceId)) {
+                        mSession.updatePassthroughInputSignalInfo(strings[4], signal_info.reserved);
+                    }
                 } else {
                     Log.d(TAG, "hdmi signal");
                     bundle.putString(DroidLogicTvUtils.SIG_INFO_ARGS, strings[4]
