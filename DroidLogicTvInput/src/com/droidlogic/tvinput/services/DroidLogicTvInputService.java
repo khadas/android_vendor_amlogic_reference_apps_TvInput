@@ -736,7 +736,7 @@ public abstract class DroidLogicTvInputService extends TvInputService implements
                 doSetSurface((Surface)args.arg1, (TvInputBaseSession)args.arg2);
                 break;
             case MSG_HIDE_QMS_FPS_TEXT:
-                if (mSession != null) {
+                if (mSession != null && mSession.mOverlayView != null) {
                     mSession.mOverlayView.setQmsFpsTextVisibility(false);
                 }
             }
@@ -957,6 +957,9 @@ public abstract class DroidLogicTvInputService extends TvInputService implements
                 }
             }
             tvPlayStopped(sessionId);
+        }
+        if (mSessionHandler != null) {
+            mSessionHandler.removeCallbacksAndMessages(null);
         }
 
         mTvControlManager.request("setTestPattern","{\"blue\":0}");//exit tv source, need test pattern is black
