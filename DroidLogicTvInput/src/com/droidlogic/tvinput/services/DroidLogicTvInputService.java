@@ -140,6 +140,8 @@ public abstract class DroidLogicTvInputService extends TvInputService implements
     private Handler mHandler = new Handler();
     private boolean isTunerFramework;
 
+    private static long sLastToastTime = 0;
+
     private HardwareCallback mHardwareCallback = new HardwareCallback(){
         @Override
         public void onReleased() {
@@ -531,8 +533,12 @@ public abstract class DroidLogicTvInputService extends TvInputService implements
                         mSession.updatePassthroughInputSignalInfo(strings[4], signal_info.reserved);
                     }
                 }
-                if (mTvControlManager.IsAllmInfo()) {
+
+                long now = System.currentTimeMillis();
+                if ((now - sLastToastTime > 5000) && mTvControlManager.IsAllmInfo()) {
+                    Log.d(TAG, "Toast allm info");
                     Toast.makeText(DroidLogicTvInputService.this, DroidLogicTvUtils.ALLM_INFO_DISPLAY, Toast.LENGTH_SHORT).show();
+                    sLastToastTime = now;
                 }
 
                 mSession.notifySessionEvent(DroidLogicTvUtils.SIG_INFO_EVENT, bundle);
@@ -622,8 +628,12 @@ public abstract class DroidLogicTvInputService extends TvInputService implements
     public void onAllmEvent(TvControlManager.AllmEvent ev) {
         if (isHdmiDeviceId(mDeviceId)) {
             Log.i(TAG,"AllmEvent ev.allmEnable ="+ ev.allmEnable);
-            if (ev.allmEnable == 1) {
+
+            long now = System.currentTimeMillis();
+            if ((now - sLastToastTime > 5000) && ev.allmEnable == 1) {
+                Log.d(TAG, "Toast allm info");
                 Toast.makeText(DroidLogicTvInputService.this, DroidLogicTvUtils.ALLM_INFO_DISPLAY, Toast.LENGTH_SHORT).show();
+                sLastToastTime = now;
             }
         }
     }
