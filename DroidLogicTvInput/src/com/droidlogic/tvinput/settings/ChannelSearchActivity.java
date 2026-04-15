@@ -568,9 +568,28 @@ public class ChannelSearchActivity extends Activity implements OnClickListener, 
     private HashMap<String, String> mCountryFullNameToShortName = new HashMap<String, String>();
     private List<String> mSupportSearchModeList = new ArrayList<String>();
     private List<String> mSupportSearchTypeList = new ArrayList<String>();
+    private List<String> mSupportSearchTypeValueList = new ArrayList<String>();
     private List<String> mSupportAtvColorSysList = new ArrayList<String>();
     private List<String> mSupportAtvAudioSysList = new ArrayList<String>();
     final private int[] QAM_FOR_DVB_C = {R.string.ut_tune_dvb_c_qam16, R.string.ut_tune_dvb_c_qam32, R.string.ut_tune_dvb_c_qam64, R.string.ut_tune_dvb_c_qam128, R.string.ut_tune_dvb_c_qam256, R.string.ut_tune_dvb_c_qamauto};
+    private static final String SEARCH_TYPE_ATV_AIR = "ATV AIR";
+    private static final String SEARCH_TYPE_ATV_CABLE = "ATV CABLE";
+    private static final String SEARCH_TYPE_ATV_AIR_VALUE = "ATV_AIR";
+    private static final String SEARCH_TYPE_ATV_CABLE_VALUE = "ATV_CABLE";
+    private static final int ATV_LIST_AIR = 1;
+    private static final int ATV_LIST_CABLE = 2;
+
+    private boolean hasTypeValue(List<String> supportTypeList, String type) {
+        if (supportTypeList == null || type == null) {
+            return false;
+        }
+        for (String item : supportTypeList) {
+            if (type.equalsIgnoreCase(item)) {
+                return true;
+            }
+        }
+        return false;
+    }
 
     private void initSpinner() {
         ArrayAdapter<String> country_arr_adapter;
@@ -706,20 +725,66 @@ public class ChannelSearchActivity extends Activity implements OnClickListener, 
             DroidLogicTvUtils.setSearchMode(this, searchMode);
         }
 
-        //fix typo of IRC
-        List<String> searchTypeList = new ArrayList<>(mSupportSearchTypeList);
-        if (searchTypeList.contains("ATSC-C-LRC")) {
-            searchTypeList.set(searchTypeList.indexOf("ATSC-C-LRC"), "ATSC-C-IRC");
+        List<String> searchTypeList = new ArrayList<String>();
+        mSupportSearchTypeValueList.clear();
+        ArrayList<String> atvSupportTypeList = TvScanConfig.GetTvAtvSupportTypeList(currentCountry);
+        boolean hasAtvAirType = hasTypeValue(atvSupportTypeList, "AIR");
+        boolean hasAtvCableType = hasTypeValue(atvSupportTypeList, "CABLE");
+        for (String typeItem : mSupportSearchTypeList) {
+            if ((hasAtvAirType || hasAtvCableType)
+                    && TvScanConfig.TV_SEARCH_TYPE.get(TvScanConfig.TV_SEARCH_TYPE_ATV_INDEX).equals(typeItem)) {
+                if (hasAtvAirType) {
+                    searchTypeList.add(SEARCH_TYPE_ATV_AIR);
+                    mSupportSearchTypeValueList.add(SEARCH_TYPE_ATV_AIR_VALUE);
+                }
+                if (hasAtvCableType) {
+                    searchTypeList.add(SEARCH_TYPE_ATV_CABLE);
+                    mSupportSearchTypeValueList.add(SEARCH_TYPE_ATV_CABLE_VALUE);
+                }
+            } else if ("ATSC-C-LRC".equals(typeItem)) {
+                searchTypeList.add("ATSC-C-IRC");
+                mSupportSearchTypeValueList.add(typeItem);
+            } else {
+                searchTypeList.add(typeItem);
+                mSupportSearchTypeValueList.add(typeItem);
+            }
         }
         search_type_arr_adapter = new ArrayAdapter<String>(ChannelSearchActivity.this, android.R.layout.simple_spinner_item, searchTypeList);
         search_type_arr_adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item );
         mSearchTypeSetting.setAdapter(search_type_arr_adapter);
-        if (mSupportSearchTypeList.contains(searchType)) {
-            mSearchTypeSetting.setSelection(mSupportSearchTypeList.indexOf(searchType));
+        if ((hasAtvAirType || hasAtvCableType)
+                && TvScanConfig.TV_SEARCH_TYPE.get(TvScanConfig.TV_SEARCH_TYPE_ATV_INDEX).equals(searchType)) {
+            int atvListMode = DroidLogicTvUtils.getAtsccListMode(this);
+            String preferType = (atvListMode == ATV_LIST_AIR) ? SEARCH_TYPE_ATV_AIR_VALUE
+                    : (atvListMode == ATV_LIST_CABLE) ? SEARCH_TYPE_ATV_CABLE_VALUE : "";
+            if (!TextUtils.isEmpty(preferType) && mSupportSearchTypeValueList.contains(preferType)) {
+                mSearchTypeSetting.setSelection(mSupportSearchTypeValueList.indexOf(preferType));
+            } else if (mSupportSearchTypeValueList.size() > 0) {
+                mSearchTypeSetting.setSelection(0);
+                String firstType = mSupportSearchTypeValueList.get(0);
+                if (SEARCH_TYPE_ATV_AIR_VALUE.equals(firstType)) {
+                    DroidLogicTvUtils.setAtsccListMode(this, ATV_LIST_AIR);
+                } else if (SEARCH_TYPE_ATV_CABLE_VALUE.equals(firstType)) {
+                    DroidLogicTvUtils.setAtsccListMode(this, ATV_LIST_CABLE);
+                }
+            }
+        } else if (mSupportSearchTypeValueList.contains(searchType)) {
+            mSearchTypeSetting.setSelection(mSupportSearchTypeValueList.indexOf(searchType));
         } else {
             Log.i(TAG, "not find search type:" + searchType + " in list, set default position 0, type:" + mSupportSearchTypeList.get(0));
             mSearchTypeSetting.setSelection(0);
-            DroidLogicTvUtils.setSearchType(this, mSupportSearchTypeList.get(0));
+            if (mSupportSearchTypeValueList.size() > 0) {
+                String defaultType = mSupportSearchTypeValueList.get(0);
+                if (SEARCH_TYPE_ATV_AIR_VALUE.equals(defaultType)) {
+                    DroidLogicTvUtils.setAtsccListMode(this, ATV_LIST_AIR);
+                    DroidLogicTvUtils.setSearchType(this, TvScanConfig.TV_SEARCH_TYPE.get(TvScanConfig.TV_SEARCH_TYPE_ATV_INDEX));
+                } else if (SEARCH_TYPE_ATV_CABLE_VALUE.equals(defaultType)) {
+                    DroidLogicTvUtils.setAtsccListMode(this, ATV_LIST_CABLE);
+                    DroidLogicTvUtils.setSearchType(this, TvScanConfig.TV_SEARCH_TYPE.get(TvScanConfig.TV_SEARCH_TYPE_ATV_INDEX));
+                } else {
+                    DroidLogicTvUtils.setSearchType(this, defaultType);
+                }
+            }
         }
 
         search_order_arr_adapter = new ArrayAdapter<String>(ChannelSearchActivity.this, android.R.layout.simple_spinner_item, search_order_data_list);
@@ -912,11 +977,16 @@ public class ChannelSearchActivity extends Activity implements OnClickListener, 
             @Override
             public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
                 String searchType = "";
-                if (position >= mSupportSearchTypeList.size()) {
+                if (position >= mSupportSearchTypeValueList.size()) {
                     Log.e(TAG, "set search type position:" + position + " error, set auto");
                     searchType = TvScanConfig.TV_SEARCH_MODE.get(TvScanConfig.TV_SEARCH_AUTO_INDEX);
                 } else {
-                    searchType = mSupportSearchTypeList.get(position);
+                    searchType = mSupportSearchTypeValueList.get(position);
+                }
+                if (SEARCH_TYPE_ATV_AIR_VALUE.equals(searchType) || SEARCH_TYPE_ATV_CABLE_VALUE.equals(searchType)) {
+                    DroidLogicTvUtils.setAtsccListMode(ChannelSearchActivity.this,
+                            SEARCH_TYPE_ATV_AIR_VALUE.equals(searchType) ? ATV_LIST_AIR : ATV_LIST_CABLE);
+                    searchType = TvScanConfig.TV_SEARCH_TYPE.get(TvScanConfig.TV_SEARCH_TYPE_ATV_INDEX);
                 }
                 int atvDtvMode = DroidLogicTvUtils.TV_SEARCH_ATV_DTV;
                 if (!TvScanConfig.GetTvAtvSupport(DroidLogicTvUtils.getCountry(ChannelSearchActivity.this))) {
@@ -1456,11 +1526,10 @@ public class ChannelSearchActivity extends Activity implements OnClickListener, 
                 break;
         }
 
-        if (DroidLogicTvUtils.isDtvContainsAtscByCountry(DroidLogicTvUtils.getCountry(this))) {
-            mTvScanManager.setAtsccSearchSys(DroidLogicTvUtils.getAtsccListMode(this));
-        } else {
-            mTvScanManager.setAtsccSearchSys(DroidLogicTvUtils.TV_ATSC_MODE_STANDARD);
-        }
+        // Keep UI-selected ATV AIR/CABLE list mode for non-ATSC countries as well.
+        // For ATSC countries this still carries the existing ATSC-C mode (STD/LRC/HRC/AUTO).
+        mTvScanManager.setAtsccSearchSys(DroidLogicTvUtils.getAtsccListMode(this));
+
         setNumberSearchNeed(0);
 
         if (AUTO_SEARCH == type) {

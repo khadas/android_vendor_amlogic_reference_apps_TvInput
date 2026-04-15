@@ -164,6 +164,10 @@ public class OptionUiManagerT implements  OnFocusChangeListener, TvControlManage
     private boolean mSearchDtv = false;
     private boolean mSearchAtv = false;
     private int mAtsccMode = 0;
+    // For ATV support type mapping from UI:
+    // ATV AIR -> list 1, ATV CABLE -> list 2.
+    private static final int ATV_LIST_AIR = 1;
+    private static final int ATV_LIST_CABLE = 2;
     private boolean mLiveTvManualSearch = false;
     private boolean mLiveTvAutoSearch = false;
     private int mScanStage = -1;
@@ -482,6 +486,9 @@ public class OptionUiManagerT implements  OnFocusChangeListener, TvControlManage
             bundle.putInt(DroidLogicTvUtils.PARA_MANUAL_SCAN, frequency);
             bundle.putInt(DroidLogicTvUtils.PARA_SCAN_TYPE_DTV, TvControlManager.ScanType.SCAN_DTV_MANUAL);
             bundle.putInt(DroidLogicTvUtils.PARA_SCAN_TYPE_ATV, TvControlManager.ScanType.SCAN_ATV_MANUAL);
+            if (mAtsccMode == ATV_LIST_AIR || mAtsccMode == ATV_LIST_CABLE) {
+                bundle.putInt(DroidLogicTvUtils.PARA_SCAN_PARA5, mAtsccMode);
+            }
             //bundle.putInt(DroidLogicTvUtils.PARA_SCAN_PARA1, 0);
             //bundle.putInt(DroidLogicTvUtils.PARA_SCAN_PARA2, 0);
             bundle.putInt(DroidLogicTvUtils.PARA_SCAN_PARA3, mSettingsManager.getTvSearchTypeSys());
@@ -538,6 +545,9 @@ public class OptionUiManagerT implements  OnFocusChangeListener, TvControlManage
                     }
                     return (ATSC_T + DTV_TO_ATV);
                 }
+            }
+            if (adtv == ATV && (mAtsccMode == ATV_LIST_AIR || mAtsccMode == ATV_LIST_CABLE)) {
+                return mAtsccMode;
             }
         }
         return 0;
@@ -818,6 +828,8 @@ public class OptionUiManagerT implements  OnFocusChangeListener, TvControlManage
                     }
                 } else if (mSettingsManager.getDtvType().equals(TvContract.Channels.TYPE_ATSC_T)) {
                     bundle.putInt(DroidLogicTvUtils.PARA_SCAN_PARA5, (ATSC_T + DTV_TO_ATV));
+                } else if (mAtsccMode == ATV_LIST_AIR || mAtsccMode == ATV_LIST_CABLE) {
+                    bundle.putInt(DroidLogicTvUtils.PARA_SCAN_PARA5, mAtsccMode);
                 }
 
                 mode.setExt(mode.getExt() | 1);//mixed adtv
