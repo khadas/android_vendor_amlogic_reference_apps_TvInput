@@ -221,8 +221,6 @@ public class DTVInputService extends DroidLogicTvInputService implements TvContr
     private Uri mCurrentChannelUri = null;
     protected final Set<TvContentRating> mUnblockedRatingSet = new HashSet<>();
 
-    private TvMTSSetting mTvMTSSetting;
-
 
     protected Map<Integer, DTVSessionImpl> sessionMap = new HashMap<>();
     protected final BroadcastReceiver mChannelScanStartReceiver = new BroadcastReceiver() {
@@ -283,7 +281,6 @@ public class DTVInputService extends DroidLogicTvInputService implements TvContr
         mEASProcessManager = new EASProcessManager(this);
         mTvControlManager.setEasListener(this);
         mTvTime = new TvTime(this);
-        mTvMTSSetting = TvMTSSetting.getInstance();
 
         //language settings, default disable
         String value =  mTvControlManager.TvMiscConfigGet("dtv.prefer.language.en", "0");
@@ -926,30 +923,20 @@ public class DTVInputService extends DroidLogicTvInputService implements TvContr
                 if (ev.Status == EVENT_VLFE_MTS_CHANGE) {
                     Log.d(TAG,"MTS change");
                     int channelOutMode = mCurrentChannel.getAudioOutPutMode();
-                    TvMTSSetting.MTSMode mtsMode = mTvMTSSetting.getAtvMTSMode();
+                    TvMTSSetting.MTSMode mtsMode = TvMTSSetting.getInstance().getAtvMTSMode();
                     Log.d(TAG, "channelOutMode:" + channelOutMode);
                     Log.d(TAG, "mtsMode.getOut().getValue():" + mtsMode.getOut().getValue());
 
-                    int preferMode = 0;
-                    if ( channelOutMode != mtsMode.getOut().getValue()) {
-                        List<TvMTSSetting.Mode> mtsModeList = mtsMode.getOutList();
+                    if (channelOutMode != mtsMode.getOut().getValue()) {
                         for (TvMTSSetting.Mode mode : mtsMode.getOutList()) {
                             if (channelOutMode == mode.getValue()) {
                                 Log.d(TAG, "Use prefer mode:" + channelOutMode);
                                 TvMTSSetting.setAtvMTSOutModeValue(channelOutMode);
                                 break;
                             }
-                            preferMode = mode.getValue();
                         }
                     }
-
-                   if (channelOutMode == -1) {
-                        Log.d(TAG, "Use default prefer mode, preferMode:" + preferMode);
-                        TvMTSSetting.setAtvMTSOutModeValue(preferMode);
-                        mCurrentChannel.setAudioOutPutMode(preferMode & 0xFF);
-                        mTvDataBaseManager.updateChannelInfo(mCurrentChannel);
-                        notifyTracks(mCurrentChannel);
-                   }
+                    notifyTracks(mCurrentChannel);
                }
             }
         }
