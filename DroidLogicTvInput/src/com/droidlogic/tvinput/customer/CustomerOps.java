@@ -96,9 +96,9 @@ public class CustomerOps {
             return index;
         }
         if (info.isAtscChannel()) {
-            index = DataProviderManager.getIntValue(mContext, DTV_CC_TRACK_INDEX, DEFAULT_INDEX);
+            index = DataProviderManager.getIntValue(mContext, DTV_CC_TRACK_INDEX, -1);
         } else if (info.isNtscChannel()) {
-            index = DataProviderManager.getIntValue(mContext, ATV_CC_TRACK_INDEX, DEFAULT_INDEX);
+            index = DataProviderManager.getIntValue(mContext, ATV_CC_TRACK_INDEX, -1);
         } else {
             index = INVALID_INDEX;
         }

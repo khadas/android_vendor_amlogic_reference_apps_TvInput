@@ -857,6 +857,9 @@ public class OptionUiManagerT implements  OnFocusChangeListener, TvControlManage
         initTvStoreManager(mSettingsManager.getInputId());
         doScanCmd(DroidLogicTvUtils.ACTION_DTV_AUTO_SCAN, bundle);  //ww
         DataProviderManager.putIntValue(mContext, DroidLogicTvUtils.TV_DTV_CHANNEL_INDEX, -1);
+        DataProviderManager.putIntValue(mContext, DroidLogicTvUtils.TV_ATV_CHANNEL_INDEX, -1);
+        DataProviderManager.putIntValue(mContext, "dtv_cc_index", -1);
+        DataProviderManager.putIntValue(mContext, "atv_cc_index", -1);
         isSearching = SEARCH_RUNNING;
         saveSearchStatus(isSearching);
         searchType = AUTO_SEARCH;

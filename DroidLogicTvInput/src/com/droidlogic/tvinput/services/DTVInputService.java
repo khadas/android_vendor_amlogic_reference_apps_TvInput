@@ -2918,6 +2918,9 @@ public class DTVInputService extends DroidLogicTvInputService implements TvContr
                 int index = CustomerOps.getInstance(mContext).getTvClosedCaptionIndex(info);
                 if (index == CustomerOps.INVALID_INDEX) {
                     index = info.getSubtitleTrackIndex();
+                    if (DEBUG) Log.d(TAG, "getSubtitleAuto index=" + index);
+                } else {
+                    if (DEBUG) Log.d(TAG, "getSubtitleAuto index2=" + index);
                 }
                 /*if valid*/
                 if (index >= 0 && index < mCurrentSubtitles.size())
