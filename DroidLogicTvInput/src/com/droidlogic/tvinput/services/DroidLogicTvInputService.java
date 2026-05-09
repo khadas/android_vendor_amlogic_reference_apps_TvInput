@@ -140,6 +140,7 @@ public abstract class DroidLogicTvInputService extends TvInputService implements
 
     private Handler mHandler = new Handler();
     private boolean isTunerFramework;
+    private boolean mFirstSetSurface = true;
 
     private static long sLastToastTime = 0;
 
@@ -868,10 +869,11 @@ public abstract class DroidLogicTvInputService extends TvInputService implements
             Log.d(TAG, "onSetSurface get invalid surface");
             return;
         } else if (surface != null) {
-            if (isTunerFramework && surface != mSurface) {
+            if (isTunerFramework && !mFirstSetSurface && surface != mSurface) {
                 Log.d(TAG, "release dtv device");
                 DtvKitController.getInstance(this).releaseDtvDevice();
             }
+            mFirstSetSurface = false;
             if (mSurface != null && surface != null && mSurface != surface && mSession != null) {
                 boolean needStopTv = !TextUtils.equals(session.getInputId(), mSession.getInputId());
                 Log.d(TAG, "TvView swithed,  needStopTv=" + needStopTv);

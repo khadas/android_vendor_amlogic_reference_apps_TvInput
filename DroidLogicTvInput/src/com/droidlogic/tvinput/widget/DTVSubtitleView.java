@@ -569,7 +569,7 @@ public class DTVSubtitleView extends ViewGroup {
                 sub_params = new SubParams();
                 need_clear_canvas = true;
 
-                subtitlemanager_init(context);
+                //subtitlemanager_init(context);
 
 
                 decoding_status = false;
