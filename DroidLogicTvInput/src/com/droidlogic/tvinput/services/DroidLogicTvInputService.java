@@ -97,6 +97,7 @@ public abstract class DroidLogicTvInputService extends TvInputService implements
     private String mCurrentInputId;
     public Hardware mHardware;
     public TvStreamConfig[] mConfigs;
+    private final Object mHardwareLock = new Object();
     private int mDeviceId = -1;
     private int mSourceType = DroidLogicTvUtils.SOURCE_TYPE_OTHER;
     private String mChildClassName;
@@ -156,7 +157,7 @@ public abstract class DroidLogicTvInputService extends TvInputService implements
             if (DEBUG)
                 Log.d(TAG, "onStreamConfigChanged");
 
-            synchronized (this) {
+            synchronized (mHardwareLock) {
                 if (configs != null && configs.length == 1) {
                     Log.d(TAG, "onStreamConfigChanged configs = " + configs[0].toString() + "is not available");
                     mConfigs = new TvStreamConfig[0]; //Restore to default
@@ -182,7 +183,15 @@ public abstract class DroidLogicTvInputService extends TvInputService implements
                         Log.d(TAG, "open source");
                         //createDecoder();
                         //decoderRelease();
-                        mHardware.setSurface(mSurface, (mIsPip || isATVSource()) ? mConfigs[1]: mConfigs[0]);
+                        if (mIsPip || isATVSource()) {
+                            if (mConfigs.length >= 2) {
+                                mHardware.setSurface(mSurface, mConfigs[1]);
+                            } else {
+                                Log.e(TAG, "mConfigs only one");
+                            }
+                        } else {
+                            mHardware.setSurface(mSurface, mConfigs[0]);
+                        }
                         if (mPendingTune.hasPendingEventToProcess(mSession.mId)) {
                             doTune(mPendingTune.mUri, mPendingTune.mSessionId);
                             mPendingTune.reset();
@@ -872,7 +881,7 @@ public abstract class DroidLogicTvInputService extends TvInputService implements
             setCurrentSessionById(session.mId);
             mSurface = surface;
         }
-        synchronized (this) {
+        synchronized (mHardwareLock) {
             acquireHardware(mTvInputManager.getTvInputInfo(mCurrentInputId));
             if (mHardware != null && mSurface != null && mConfigs != null && mConfigs.length > 0 && mSurface.isValid()) {
                 //createDecoder();
@@ -882,10 +891,14 @@ public abstract class DroidLogicTvInputService extends TvInputService implements
                 } else if (mDeviceId >= DroidLogicTvUtils.DEVICE_ID_HDMI1 || mDeviceId == DroidLogicTvUtils.DEVICE_ID_HDMI4){
                     mAudioManager.setParameters("hal_param_Audio_Patch=HDMIIN " + (mIsPip ? "OFF" : "ON"));
                 }
-                if (isPlayingATVInDTVMode) {
-                    mHardware.setSurface(mSurface,mConfigs[1]);
+                if (isPlayingATVInDTVMode || mIsPip || isATVSource()) {
+                    if (mConfigs.length >= 2) {
+                        mHardware.setSurface(mSurface,mConfigs[1]);
+                    } else {
+                        Log.e(TAG, "mConfigs only one");
+                    }
                 } else {
-                    mHardware.setSurface(mSurface, (mIsPip || isATVSource()) ? mConfigs[1] : mConfigs[0]);
+                    mHardware.setSurface(mSurface, mConfigs[0]);
                 }
                 //completeTvViewFastSwitch();
             }
