@@ -812,24 +812,38 @@ public class DTVInputService extends DroidLogicTvInputService implements TvContr
                     boolean lock = bundle.getBoolean("is_locked", false);
                     long channelId = bundle.getLong("channel_id");
                     mIsPreviousChannelBlocked = mIsChannelBlocked;
-                    doChannelBlockToServer(lock, channelId);
-                    if (lock) {
-                        //stopSubtitle();
-                        enableSubtitleShow(false);
-                    } else {
-                        enableSubtitleShow(true);
-                        //tryStartSubtitle(mCurrentChannel);
+                    if (mLastBlockedRating != null) {
+                        super.notifyContentAllowed();
                     }
+                    doChannelBlockToServer(lock, channelId);
+                    //stopSubtitle();
+                    //tryStartSubtitle(mCurrentChannel);
+                    enableSubtitleShow(!lock);
                 } else {
                     if (DEBUG) Log.d(TAG, "do private cmd: ACTION_BLOCK_CHANNEL:"+ bundle.getBoolean(DroidLogicTvUtils.PARAM_CHANNEL_BLOCK_ENABLE, false));
                     mIsPreviousChannelBlocked = mIsChannelBlocked;
-                    if (bundle.getBoolean(DroidLogicTvUtils.PARAM_CHANNEL_BLOCK_ENABLE, false)) {
-                        mIsChannelBlocked = true;
-                    } else {
-                        mIsChannelBlocked = false;
-                    }
+                    mIsChannelBlocked = bundle.getBoolean(DroidLogicTvUtils.PARAM_CHANNEL_BLOCK_ENABLE, false);
                 }
-            }else if ("action_teletext_start".equals(action)) {
+            } else if ("unblockContent".equals(action)) {
+                //tryStartSubtitle(mCurrentChannel);
+                if (bundle.containsKey("is_locked") && bundle.containsKey("channel_id") && mIsBlocked) {
+                    // Channel Edit unlock case: keep locked if Rating Lock is still active
+                    if (mLastBlockedRating != null && mTvInputManager.isParentalControlsEnabled()) {
+                        notifyContentBlocked(mLastBlockedRating);
+                    }
+                    return;
+                }
+                enableSubtitleShow(true);
+                if (!enableChannelBlockInServer()) {
+                    mTvControlManager.request("ADTV.UnblockCurrentChannel", "");
+                } else {
+                    mTvControlManager.request("ADTV.unblockContent", "");
+                    mIsChannelBlocked = false;
+                }
+                if (mIsBlocked && mLastBlockedRating != null) {
+                    unblockContent(mLastBlockedRating);
+                }
+            } else if ("action_teletext_start".equals(action)) {
                 boolean start = bundle.getBoolean("action_teletext_start", false);
                 if (DEBUG) Log.d(TAG, "do private cmd: action_teletext_start: "+ start);
             } else if ("action_teletext_up".equals(action)) {
@@ -864,15 +878,6 @@ public class DTVInputService extends DroidLogicTvInputService implements TvContr
             } else if (DroidLogicTvUtils.ACTION_TIF_AFTER_TUNE.equals(action)) {
                 boolean status = bundle.getBoolean(DroidLogicTvUtils.ACTION_TIF_AFTER_TUNE, false);
                 if (DEBUG) Log.d(TAG, "do private cmd:"+ DroidLogicTvUtils.ACTION_TIF_AFTER_TUNE + ", status:" + status);
-            } else if ("unblockContent".equals(action)) {
-                //tryStartSubtitle(mCurrentChannel);
-                enableSubtitleShow(true);
-                if (!enableChannelBlockInServer()) {
-                    mTvControlManager.request("ADTV.UnblockCurrentChannel", "");
-                    return;
-                }
-                mTvControlManager.request("ADTV.unblockContent", "");
-                mIsChannelBlocked = false;
             } else if ("ResetDefaultAudioStream".equals(action)) {
                 if (mCurrentChannel != null && !mCurrentAudios.isEmpty()) {
                     //Set to -1 first, and then get the default audio track index
@@ -1233,10 +1238,13 @@ public class DTVInputService extends DroidLogicTvInputService implements TvContr
             prepareChannelInfo(ch);
 
             if (ch != null) {
+                if (mTvInputManager == null)
+                    mTvInputManager = (TvInputManager)getSystemService(Context.TV_INPUT_SERVICE);
+                boolean isParentControlEnabled = mTvInputManager.isParentalControlsEnabled();
                 if (enableChannelBlockInServer()) {
-                    mIsChannelBlocked = ch.isLocked();
+                    mIsChannelBlocked = isParentControlEnabled && ch.isLocked();
                 }
-                mTvControlManager.request("ADTV.setCurrentChannelBlockStatus", "{\"Blocked\":" + ch.isLocked() + "}");
+                mTvControlManager.request("ADTV.setCurrentChannelBlockStatus", "{\"Blocked\":" + (isParentControlEnabled && ch.isLocked()) + "}");
                 int isRadioChannel = ChannelInfo.isRadioChannel(ch) ? 1 : 0;
                 int isInvalidService = TvContract.Channels.SERVICE_TYPE_OTHER.equals(ch.getServiceType()) && (ch.getVideoPid() == 0 || ch.getVideoPid() >= 0x1FFF) ? 1 : 0;
                 mTvControlManager.request("ADTV.setNoneStaticChangeToCurrentProgram", "{\"Scrambled\":" + ch.getScrambled()
@@ -1478,7 +1486,7 @@ public class DTVInputService extends DroidLogicTvInputService implements TvContr
                         notifyContentBlocked(contentRating);
                     }
                 } else if (isBlockNoRatingEnable) {
-                    if (DEBUG) Log.d(TAG, "notifyBlock because of block_norating:"+tcr.flattenToString());
+                    if (DEBUG) Log.d(TAG, "notifyBlock because of block_norating:" + tcr.flattenToString());
                     notifyContentBlocked(tcr);
                 }
                 mLastBlockedRating = contentRating;

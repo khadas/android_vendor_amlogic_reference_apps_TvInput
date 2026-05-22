@@ -413,7 +413,6 @@ public abstract class TvInputBaseSession extends TvInputService.Session implemen
     @Override
      public boolean onSetSurface(Surface surface) {
         if (surface == null) {
-            mSessionHandler.removeCallbacksAndMessages(null);
             isSurfaceAlive = false;
 
             setOverlayViewEnabled(false);
@@ -430,6 +429,7 @@ public abstract class TvInputBaseSession extends TvInputService.Session implemen
 
     @Override
     public void onRelease() {
+        Log.d(TAG, "onRelease");
         mSessionHandler.removeCallbacksAndMessages(null);
         if (mSessionHandler == null)
             return;
