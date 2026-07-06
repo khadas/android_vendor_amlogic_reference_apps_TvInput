@@ -193,10 +193,10 @@ public abstract class DroidLogicTvInputService extends TvInputService implements
                         } else {
                             mHardware.setSurface(mSurface, mConfigs[0]);
                         }
-                        if (mPendingTune.hasPendingEventToProcess(mSession.mId)) {
-                            doTune(mPendingTune.mUri, mPendingTune.mSessionId);
-                            mPendingTune.reset();
-                        }
+                    }
+                    if (mPendingTune.hasPendingEventToProcess(mSession.mId)) {
+                        doTune(mPendingTune.mUri, mPendingTune.mSessionId);
+                        mPendingTune.reset();
                     }
                 } else {
                     if (DEBUG)
@@ -906,7 +906,7 @@ public abstract class DroidLogicTvInputService extends TvInputService implements
             }
         }
 
-        if (mPendingTune.hasPendingEventToProcess(session.mId)) {
+        if (mPendingTune.hasPendingEventToProcess(session.mId) && mConfigs != null && mHardware != null) {
             doTune(mPendingTune.mUri, mPendingTune.mSessionId);
             mPendingTune.reset();
         }
