@@ -1244,7 +1244,10 @@ public class DTVInputService extends DroidLogicTvInputService implements TvContr
                 if (enableChannelBlockInServer()) {
                     mIsChannelBlocked = isParentControlEnabled && ch.isLocked();
                 }
-                mTvControlManager.request("ADTV.setCurrentChannelBlockStatus", "{\"Blocked\":" + (isParentControlEnabled && ch.isLocked()) + "}");
+                boolean isDtmbType = TvContract.Channels.TYPE_DTMB.equals(ch.getType());
+                // DTMB does not support Program Rating, but Channel Lock should still work.
+                boolean shouldEnableChannelLock = isParentControlEnabled || isDtmbType;
+                mTvControlManager.request("ADTV.setCurrentChannelBlockStatus", "{\"Blocked\":" + (shouldEnableChannelLock && ch.isLocked()) + "}");
                 int isRadioChannel = ChannelInfo.isRadioChannel(ch) ? 1 : 0;
                 int isInvalidService = TvContract.Channels.SERVICE_TYPE_OTHER.equals(ch.getServiceType()) && (ch.getVideoPid() == 0 || ch.getVideoPid() >= 0x1FFF) ? 1 : 0;
                 mTvControlManager.request("ADTV.setNoneStaticChangeToCurrentProgram", "{\"Scrambled\":" + ch.getScrambled()
