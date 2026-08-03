@@ -166,6 +166,7 @@ public class DTVInputService extends DroidLogicTvInputService implements TvContr
     protected static final int KEY_DOWN = 20;
     protected static final int KEY_LEFT = 21;
     protected static final int KEY_RIGHT = 22;
+    protected static final int KEY_BACK = 4;
 
     protected static final int DTV_COLOR_WHITE = 1;
     protected static final int DTV_COLOR_BLACK = 2;
@@ -1758,6 +1759,11 @@ public class DTVInputService extends DroidLogicTvInputService implements TvContr
                     case KEY_REVEAL: //FAV
                     case KEY_CANCEL: //List
                     case KEY_SUBTITLE: //Subtitle
+                        break;
+                    case KEY_BACK: //Exit
+                        if (teletext_switch) {
+                            stop_teletext();
+                        }
                         break;
                     default:
                         return super.onKeyUp(keyCode, event);
