@@ -30,7 +30,8 @@ LOCAL_AAPT_FLAGS := --no-resource-deduping
 LOCAL_STATIC_JAVA_LIBRARIES := \
     vendor.amlogic.hardware.tvserver-V1-java \
     androidx-constraintlayout_constraintlayout \
-    droidlogic-tvinput_dtvkit_controller
+    droidlogic-tvinput_dtvkit_controller \
+    droidlogic-tvinput_hdmi_inputswitch
 
 LOCAL_JNI_SHARED_LIBRARIES := \
     libjnidtvepgscanner \
@@ -47,6 +48,18 @@ LOCAL_MODULE_CLASS := JAVA_LIBRARIES
 LOCAL_MODULE_TAGS := optional
 LOCAL_SDK_VERSION := current
 LOCAL_SRC_FILES := libs/dtvkit_controller.jar
+LOCAL_MODULE_SUFFIX := $(COMMON_JAVA_PACKAGE_SUFFIX)
+LOCAL_UNINSTALLABLE_MODULE := true
+LOCAL_LICENSE_KINDS := SPDX-license-identifier-Apache-2.0
+LOCAL_LICENSE_CONDITIONS := notice
+include $(BUILD_PREBUILT)
+
+include $(CLEAR_VARS)
+LOCAL_MODULE := droidlogic-tvinput_hdmi_inputswitch
+LOCAL_MODULE_CLASS := JAVA_LIBRARIES
+LOCAL_MODULE_TAGS := optional
+LOCAL_SDK_VERSION := current
+LOCAL_SRC_FILES := libs/hdmi_inputswitch.jar
 LOCAL_MODULE_SUFFIX := $(COMMON_JAVA_PACKAGE_SUFFIX)
 LOCAL_UNINSTALLABLE_MODULE := true
 LOCAL_LICENSE_KINDS := SPDX-license-identifier-Apache-2.0

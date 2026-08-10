@@ -50,6 +50,7 @@ import android.media.tv.TvInputManager.Hardware;
 import android.media.tv.TvInputManager.HardwareCallback;
 import android.os.Bundle;
 import android.os.PowerManager;
+import android.os.RemoteException;
 import android.util.Log;
 import android.util.SparseArray;
 import android.media.tv.TvContract.Channels;
@@ -79,6 +80,9 @@ import android.text.TextUtils;
 import android.os.UserHandle;
 import com.droidlogic.tvinput.Utils;
 import com.droidlogic.tvinput.R;
+
+import vendor.amlogic.hardware.hdmi.inputswitch.HdmiInputSwitchClient;
+import vendor.amlogic.hardware.hdmi.inputswitch.IHdmiInputSwitchCallback;
 
 import java.util.Arrays;
 import java.util.Map;
@@ -205,6 +209,96 @@ public abstract class DroidLogicTvInputService extends TvInputService implements
             }
         }
     };
+
+    private IHdmiInputSwitchCallback mHdmiCallback = new IHdmiInputSwitchCallback.Stub() {
+        @Override
+        public String getInterfaceHash() throws android.os.RemoteException {
+            return IHdmiInputSwitchCallback.HASH;
+        }
+
+        @Override
+        public int getInterfaceVersion() throws android.os.RemoteException {
+            return 1;
+        }
+
+        @Override
+        public void onBoardConnectEvent(boolean connected) throws RemoteException {
+            if (DEBUG)
+                Log.d(TAG, "onBoardConnectEvent, BoardConnect status changed: " + connected);
+        }
+
+        @Override
+        public void onHotplugEvent(boolean connected, int portId) throws RemoteException {
+            Log.d(TAG, "onHotplugEvent, Port " + portId + " hotplug status changed: " + connected + " mDeviceId: " + mDeviceId);
+            if (portId == mDeviceId - DroidLogicTvUtils.DEVICE_ID_HDMI1 + 1) {
+                synchronized (mHardwareLock) {
+                    if (!connected) {
+                        if (mHardware != null) {
+                            mHardware.setSurface(null, null);
+                        } else {
+                            Log.d(TAG, "mHardware is null");
+                        }
+                    } else {
+                        if (mSurface != null) {
+                            if (mConfigs.length == 0) {
+                                Log.d(TAG, "mConfigs is null");
+                            } else if (mIsPip) {
+                                if (mConfigs.length >= 2) {
+                                    mHardware.setSurface(mSurface, mConfigs[1]);
+                                } else {
+                                    Log.e(TAG, "mConfigs only one");
+                                }
+                            } else {
+                                mHardware.setSurface(mSurface, mConfigs[0]);
+                            }
+                        } else {
+                            Log.d(TAG, "mSurface is null");
+                        }
+                    }
+                }
+            }
+        }
+    };
+
+    private void setupHdmiCallback(boolean register) {
+        boolean supportHDMIInputSwitch = false;
+        try {
+            supportHDMIInputSwitch = HdmiInputSwitchClient.getInstance().isSupported();
+        } catch (RemoteException | RuntimeException e) {
+            Log.d(TAG, "check HDMIInputSwitch support failed, reason=" + e.getClass().getSimpleName() + ": " + e.getMessage());
+        }
+        if (!supportHDMIInputSwitch) {
+            Log.d(TAG, "HDMIInputSwitch not support");
+            return;
+        }
+
+        Log.d(TAG, "setupHdmiCallback - " + register);
+        if (register) {
+            try {
+                HdmiInputSwitchClient.getInstance().registerCallback(mHdmiCallback);
+            } catch (RemoteException | RuntimeException e) {
+                Log.d(TAG, "registerCallback failed, reason=" + e.getClass().getSimpleName() + ": " + e.getMessage());
+            }
+        } else {
+            try {
+                HdmiInputSwitchClient.getInstance().unregisterCallback(mHdmiCallback);
+            } catch (RemoteException | RuntimeException e) {
+                Log.d(TAG, "unregisterCallback failed, reason=" + e.getClass().getSimpleName() + ": " + e.getMessage());
+            }
+        }
+    }
+
+    private boolean checkHDMISwitchBoardStatus(int port) {
+        boolean HDMIInputSwitchPlug = false;
+        int hdmi_ext = 0;
+        if (mSystemControlManager != null) {
+            hdmi_ext = mSystemControlManager.getPropertyInt("vendor.tv.hdmi.port.extension.plugin", 0);
+        }
+
+        Log.d(TAG, "checkHDMISwitchBoardStatus:" + hdmi_ext);
+        return hdmi_ext == 1 ? true : false;
+    }
+
     public class CallbackExecutor implements Executor {
         @Override
         public void execute(Runnable r) {
@@ -295,6 +389,7 @@ public abstract class DroidLogicTvInputService extends TvInputService implements
         if (session == null) {
             mTvControlManager.removeSourceConnectListener(this);
             mTvControlManager.removeSigInfoChangeListener(this);
+            setupHdmiCallback(false);
             mIsPip = false;
             return;
         }
@@ -314,6 +409,7 @@ public abstract class DroidLogicTvInputService extends TvInputService implements
         mTvControlManager.setScanningFrameStableListener(this);
         mTvControlManager.setQmsListener(this);
         mTvControlManager.setAllmListener(this);
+        setupHdmiCallback(true);
     }
 
     /**
@@ -931,6 +1027,23 @@ public abstract class DroidLogicTvInputService extends TvInputService implements
             else if (result == ACTION_FAILED && mSession != null)
                 mSession.notifyVideoUnavailable(TvInputManager.VIDEO_UNAVAILABLE_REASON_UNKNOWN);
             return ACTION_FAILED;
+        }
+        if (checkHDMISwitchBoardStatus(0) && isHdmiDeviceId(mDeviceId)) {
+            int portIndex = mDeviceId - DroidLogicTvUtils.DEVICE_ID_HDMI1 + 1;
+            boolean portConnected = false;
+            try {
+                portConnected = HdmiInputSwitchClient.getInstance().getPortStatus(portIndex);
+            } catch (RemoteException | RuntimeException e) {
+                Log.d(TAG, "getPortStatus failed for port " + portIndex
+                    + ", reason=" + e.getClass().getSimpleName() + ": " + e.getMessage());
+                portConnected = false;
+            }
+            Log.d(TAG, "doTune, portConnected= " + portConnected);
+            if (!portConnected) {
+                mSession.notifyVideoUnavailable(TvInputManager.VIDEO_UNAVAILABLE_REASON_UNKNOWN);
+                doTuneFinish(ACTION_FAILED, uri, sessionId);
+                return ACTION_FAILED;
+            }
         }
         if (mSystemControlManager != null) {
             mSystemControlManager.writeSysFs("/sys/class/deinterlace/di0/config", "hold_video 0");
