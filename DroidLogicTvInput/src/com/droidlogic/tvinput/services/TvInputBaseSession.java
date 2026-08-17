@@ -338,7 +338,7 @@ public abstract class TvInputBaseSession extends TvInputService.Session implemen
     public void onOverlayViewSizeChanged(int width, int height) {
         Log.d(TAG, "onOverlayViewSizeChanged: "+width+","+height);
         if (width != mOverlayViewWidth && mOverlayViewWidth != 0) {
-            mOverlayView.updateView();
+            mOverlayView.updateView(width, height);
         }
         mOverlayViewWidth = width;
     }

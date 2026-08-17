@@ -25,6 +25,9 @@ import android.view.animation.TranslateAnimation;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.graphics.Color;
+import android.graphics.Point;
+import android.view.Display;
+import android.hardware.display.DisplayManager;
 import com.droidlogic.tvinput.R;
 
 public abstract class DroidLogicOverlayView extends FrameLayout {
@@ -42,6 +45,7 @@ public abstract class DroidLogicOverlayView extends FrameLayout {
     protected HorizontalScrollView mEasScrollView;
     protected TranslateAnimation mRigthToLeftAnim;
     private int mImageViewResId;
+    private Context mContext;
 
     public DroidLogicOverlayView(Context context) {
         this(context, null);
@@ -53,6 +57,7 @@ public abstract class DroidLogicOverlayView extends FrameLayout {
 
     public DroidLogicOverlayView(Context context, AttributeSet attrs, int defStyleAttr) {
         super(context, attrs, defStyleAttr);
+        mContext = context;
     }
 
     protected abstract void initSubView();
@@ -61,6 +66,17 @@ public abstract class DroidLogicOverlayView extends FrameLayout {
     protected void onFinishInflate() {
         super.onFinishInflate();
         initSubView();
+    }
+
+    public void setImage(int resId, int width, int height) {
+        mImageViewResId = resId;
+        LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        if (R.drawable.bg_no_signal == resId) {
+            layoutParams = new LinearLayout.LayoutParams(width, height);
+        }
+        mImageView.setLayoutParams(layoutParams);
+        mImageView.setImageResource(resId);
     }
 
     public void setImage(int resId) {
@@ -190,10 +206,27 @@ public abstract class DroidLogicOverlayView extends FrameLayout {
         mSubtitleView = null;
     }
 
-    public void updateView() {
-        if (mImageView.getVisibility() == VISIBLE) {
-            setImage(mImageViewResId);
+    public void updateView(int width, int height) {
+        int layoutwidth = getResources().getDimensionPixelSize(R.dimen.px_621_0);
+        int layoutheight = getResources().getDimensionPixelSize(R.dimen.px_400_0);
+        float textsize = getResources().getDimension(R.dimen.text_size_sp_25);
+        if (R.drawable.bg_no_signal == mImageViewResId) {
+            DisplayManager displayManager = (DisplayManager) mContext.getSystemService(Context.DISPLAY_SERVICE);
+            Display display = displayManager.getDisplay(Display.DEFAULT_DISPLAY);
+            Point size = new Point();
+            display.getSize(size);
+            if (width < size.x) {
+                layoutwidth = layoutwidth * width / size.x;
+                textsize = textsize * width / size.x;
+            }
+            if (height < size.y) {
+                layoutheight = layoutheight * height / size.y;
+            }
         }
-        mTextView.setTextSize(TypedValue.COMPLEX_UNIT_PX, getResources().getDimension(R.dimen.text_size_sp_25));
+
+        if (mImageView.getVisibility() == VISIBLE) {
+            setImage(mImageViewResId, layoutwidth, layoutheight);
+        }
+        mTextView.setTextSize(TypedValue.COMPLEX_UNIT_PX, Math.round(textsize));
     }
 }
