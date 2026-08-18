@@ -262,6 +262,11 @@ public abstract class DroidLogicTvInputService extends TvInputService implements
 
     private void setupHdmiCallback(boolean register) {
         boolean supportHDMIInputSwitch = false;
+        if (!checkHDMISwitchSupport()) {
+            Log.d(TAG, "checkHDMISwitchSupport: not support");
+            return;
+        }
+
         try {
             supportHDMIInputSwitch = HdmiInputSwitchClient.getInstance().isSupported();
         } catch (RemoteException | RuntimeException e) {
@@ -288,8 +293,17 @@ public abstract class DroidLogicTvInputService extends TvInputService implements
         }
     }
 
+    private boolean checkHDMISwitchSupport() {
+        int hdmi_ext = 0;
+        if (mSystemControlManager != null) {
+            hdmi_ext = mSystemControlManager.getPropertyInt("vendor.tv.hdmi.port.extension.en", 0);
+        }
+
+        Log.d(TAG, "checkHDMISwitchSupport:" + hdmi_ext);
+        return hdmi_ext == 1 ? true : false;
+    }
+
     private boolean checkHDMISwitchBoardStatus(int port) {
-        boolean HDMIInputSwitchPlug = false;
         int hdmi_ext = 0;
         if (mSystemControlManager != null) {
             hdmi_ext = mSystemControlManager.getPropertyInt("vendor.tv.hdmi.port.extension.plugin", 0);
