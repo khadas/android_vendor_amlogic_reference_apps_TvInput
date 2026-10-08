@@ -37,6 +37,10 @@ LOCAL_JNI_SHARED_LIBRARIES := \
     libjnidtvepgscanner \
     libjnifont
 
+ifeq ($(PRODUCT_SUPPORT_HDMI_INPUT_SWITCH), true)
+    LOCAL_JNI_SHARED_LIBRARIES += libhdmi_input_switch_bridge
+endif
+
 LOCAL_REQUIRED_MODULES := libsubtitlemanager_jni
 LOCAL_VENDOR_MODULE := true
 
