@@ -233,6 +233,11 @@ public abstract class DroidLogicTvInputService extends TvInputService implements
             if (portId == mDeviceId - DroidLogicTvUtils.DEVICE_ID_HDMI1 + 1) {
                 synchronized (mHardwareLock) {
                     if (!connected) {
+                        if (mSessionHandler != null && mSession != null) {
+                            mSessionHandler.post(()->mSession.notifyVideoUnavailable(TvInputManager.VIDEO_UNAVAILABLE_REASON_UNKNOWN));
+                        } else {
+                            Log.d(TAG, "mSessionHandler or mSession is null");
+                        }
                         if (mHardware != null) {
                             mHardware.setSurface(null, null);
                         } else {

@@ -382,7 +382,12 @@ public abstract class TvInputBaseSession extends TvInputService.Session implemen
     @Override
     public void notifyVideoUnavailable(int reason) {
         if (reason == TvInputManager.VIDEO_UNAVAILABLE_REASON_UNKNOWN) {
-            mPlayerState = PlayerState.BAD_SIGNAL;
+            if (mPlayerState == PlayerState.BAD_SIGNAL) {
+                Log.d(TAG, "ignore repeated VIDEO_UNAVAILABLE_REASON_UNKNOWN");
+                return;
+            } else {
+                mPlayerState = PlayerState.BAD_SIGNAL;
+            }
         } else if (reason == TvInputManager.VIDEO_UNAVAILABLE_REASON_AUDIO_ONLY) {
             mPlayerState = PlayerState.AUDIO_ONLY;
         } else {
