@@ -230,7 +230,8 @@ public abstract class DroidLogicTvInputService extends TvInputService implements
         @Override
         public void onHotplugEvent(boolean connected, int portId) throws RemoteException {
             Log.d(TAG, "onHotplugEvent, Port " + portId + " hotplug status changed: " + connected + " mDeviceId: " + mDeviceId);
-            if (portId == mDeviceId - DroidLogicTvUtils.DEVICE_ID_HDMI1 + 1) {
+            if ((portId == mDeviceId - DroidLogicTvUtils.DEVICE_ID_HDMI1 + 1)
+                || (mDeviceId == DroidLogicTvUtils.DEVICE_ID_HDMI1 && portId == 4)) {
                 synchronized (mHardwareLock) {
                     if (!connected) {
                         if (mSessionHandler != null && mSession != null) {
